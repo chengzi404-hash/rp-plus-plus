@@ -108,6 +108,12 @@ export interface FileReference {
   truncated: boolean
 }
 
+export interface CodebaseResult {
+  keywords: string[]
+  files: FileReference[]
+  outline: string[]
+}
+
 export interface GitBranches {
   current: string
   branches: string[]

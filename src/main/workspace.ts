@@ -3,7 +3,7 @@ import type { Dirent } from 'node:fs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
-import type { FileReference, GitBranches, GitSwitchResult } from '../shared/types'
+import type { CodebaseResult, FileReference, GitBranches, GitSwitchResult } from '../shared/types'
 
 const execFileAsync = promisify(execFile)
 
@@ -24,6 +24,83 @@ const MAX_FILES = 2000
 const MAX_DEPTH = 12
 const MAX_FILE_BYTES = 64 * 1024
 const MAX_TOTAL_BYTES = 256 * 1024
+const MAX_SCAN_FILES = 1500
+const MAX_SCAN_BYTES = 8 * 1024 * 1024
+const MAX_CONTEXT_FILE_BYTES = 12 * 1024
+const MAX_CONTEXT_FILES = 6
+const MAX_OUTLINE_FILES = 160
+
+const STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'this',
+  'that',
+  'from',
+  'into',
+  'code',
+  'codebase',
+  'file',
+  'files',
+  'please',
+  'how',
+  'what',
+  'why',
+  'can',
+  'could',
+  'would',
+  'should',
+  'you',
+  'your',
+  'use',
+  'using',
+  'add',
+  'adding',
+  'implement',
+  'fix',
+  'update',
+  'change',
+  'make',
+  'need',
+  'want',
+  'about',
+  'not',
+  'are',
+  'was',
+  'were',
+  'has',
+  'have',
+  'had',
+  'but',
+  'all',
+  'any',
+  'our',
+  'its',
+  'it',
+  'is',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'by',
+  'as',
+  'be',
+  'or',
+  'if',
+  'do',
+  'does',
+  'did',
+  'we',
+  'they',
+  'them',
+  'then',
+  'than',
+  'so',
+  'just',
+  'also'
+])
 
 function rootFor(workspace: string): string {
   return workspace.length > 0 ? workspace : process.cwd()
@@ -92,6 +169,87 @@ export function readReferences(workspace: string, paths: string[]): FileReferenc
   }
 
   return refs
+}
+
+function keywordsFor(query: string): string[] {
+  const cleaned = query.replace(/@codebase/g, ' ')
+  const tokens = cleaned.toLowerCase().split(/[^a-z0-9_\u4e00-\u9fff]+/)
+  const keywords: string[] = []
+  for (const token of tokens) {
+    if (token.length < 2 || STOP_WORDS.has(token) || keywords.includes(token)) continue
+    keywords.push(token)
+    if (keywords.length >= 8) break
+  }
+  return keywords
+}
+
+export function searchCodebase(workspace: string, query: string): CodebaseResult {
+  const root = rootFor(workspace)
+  const all = listWorkspaceFiles(workspace)
+  const outline = all.slice(0, MAX_OUTLINE_FILES)
+  const keywords = keywordsFor(query)
+  if (!existsSync(root) || keywords.length === 0) {
+    return { keywords, files: [], outline }
+  }
+
+  const matches: { path: string; score: number; content: string; truncated: boolean }[] = []
+  let scanned = 0
+  let scannedBytes = 0
+
+  for (const rel of all) {
+    if (scanned >= MAX_SCAN_FILES || scannedBytes >= MAX_SCAN_BYTES) break
+    const target = join(root, rel)
+    let buffer: Buffer
+    try {
+      const stat = statSync(target)
+      if (!stat.isFile() || stat.size > 256 * 1024) continue
+      buffer = readFileSync(target)
+    } catch {
+      continue
+    }
+
+    scanned += 1
+    scannedBytes += buffer.length
+    if (buffer.subarray(0, 1024).includes(0)) continue
+
+    const text = buffer.toString('utf8')
+    const lower = text.toLowerCase()
+    const lowerPath = rel.toLowerCase()
+    let score = 0
+
+    for (const keyword of keywords) {
+      if (lowerPath.includes(keyword)) score += 8
+      let index = lower.indexOf(keyword)
+      let hits = 0
+      while (index !== -1 && hits < 20) {
+        score += 1
+        hits += 1
+        index = lower.indexOf(keyword, index + keyword.length)
+      }
+      if (hits > 0) score += 2
+    }
+
+    if (score > 0) {
+      const limit = Math.min(text.length, MAX_CONTEXT_FILE_BYTES)
+      matches.push({
+        path: rel,
+        score,
+        content: text.slice(0, limit),
+        truncated: text.length > limit
+      })
+    }
+  }
+
+  matches.sort((a, b) => b.score - a.score)
+  return {
+    keywords,
+    files: matches.slice(0, MAX_CONTEXT_FILES).map(({ path, content, truncated }) => ({
+      path,
+      content,
+      truncated
+    })),
+    outline
+  }
 }
 
 async function runGit(

@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CodebaseResult,
   CompactResult,
   FileReference,
   GitBranches,
@@ -24,6 +25,7 @@ export interface RpApi {
   listWorkspaceFiles(): Promise<string[]>
   pickReferenceFiles(): Promise<string[]>
   readReferences(paths: string[]): Promise<FileReference[]>
+  searchCodebase(query: string): Promise<CodebaseResult>
   listBranches(): Promise<GitBranches>
   switchBranch(branch: string): Promise<GitSwitchResult>
   compactSession(messages: ChatMessage[]): Promise<CompactResult>

@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CodebaseResult,
   CompactResult,
   FileReference,
   GitBranches,
@@ -46,6 +47,10 @@ export const api = {
     bridge ? bridge.pickReferenceFiles() : Promise.resolve([]),
   readReferences: (paths: string[]): Promise<FileReference[]> =>
     bridge ? bridge.readReferences(paths) : Promise.resolve([]),
+  searchCodebase: (query: string): Promise<CodebaseResult> =>
+    bridge
+      ? bridge.searchCodebase(query)
+      : Promise.resolve({ keywords: [], files: [], outline: [] }),
   listBranches: (): Promise<GitBranches> =>
     bridge ? bridge.listBranches() : Promise.resolve({ current: '', branches: [] }),
   switchBranch: (branch: string): Promise<GitSwitchResult> =>

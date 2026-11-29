@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   AppConfig,
   ChatMessage,
+  CodebaseResult,
   FileReference,
   OpenTarget,
   Session,
@@ -42,7 +43,7 @@ function withLastAssistant(
 function extractReferences(text: string): string[] {
   const refs = new Set<string>()
   for (const match of text.matchAll(/(?:^|\s)@([^\s@]+)/g)) {
-    const path = match[1].replace(/[),.;:]+$/g, '')
+    const path = match[1].replace(/[),.;:，。！？、]+$/g, '')
     if (path) refs.add(path)
   }
   return [...refs]
@@ -57,6 +58,31 @@ function withReferences(text: string, refs: FileReference[]): string {
     )
     .join('\n')
   return `${text}\n\n<referenced_files>\n${blocks}\n</referenced_files>`
+}
+
+function withCodebase(text: string, result: CodebaseResult): string {
+  const lines = ['<codebase_context>']
+  if (result.keywords.length > 0) {
+    lines.push(`<keywords>${result.keywords.join(', ')}</keywords>`)
+  }
+  if (result.files.length > 0) {
+    lines.push('<files>')
+    for (const file of result.files) {
+      lines.push(`<file path="${file.path}">`)
+      lines.push(`${file.content}${file.truncated ? '\n[truncated]' : ''}`)
+      lines.push('</file>')
+    }
+    lines.push('</files>')
+  } else {
+    lines.push('<note>No files matched the query; use the workspace file list below.</note>')
+  }
+  if (result.outline.length > 0) {
+    lines.push('<workspace_files>')
+    lines.push(...result.outline)
+    lines.push('</workspace_files>')
+  }
+  lines.push('</codebase_context>')
+  return `${text}\n\n${lines.join('\n')}`
 }
 
 function Workbench({
@@ -218,7 +244,14 @@ function Workbench({
       if (!trimmed || streaming || compacting) return
 
       setNotice(null)
-      const references = await api.readReferences(extractReferences(trimmed))
+      const wantsCodebase = /(^|\s)@codebase\b/.test(trimmed)
+      const referencePaths = extractReferences(trimmed).filter((path) => path !== 'codebase')
+      const [references, codebase] = await Promise.all([
+        referencePaths.length > 0
+          ? api.readReferences(referencePaths)
+          : Promise.resolve<FileReference[]>([]),
+        wantsCodebase ? api.searchCodebase(trimmed) : Promise.resolve<CodebaseResult | null>(null)
+      ])
 
       setApproval(null)
       let session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
@@ -238,7 +271,9 @@ function Workbench({
       const history: ChatMessage[] = session.messages
         .filter((message) => message.content.trim().length > 0)
         .map((message) => ({ role: message.role, content: message.content }))
-      history.push({ role: 'user', content: withReferences(trimmed, references) })
+      let prompt = withReferences(trimmed, references)
+      if (codebase) prompt = withCodebase(prompt, codebase)
+      history.push({ role: 'user', content: prompt })
 
       const userMessage: SessionMessage = {
         id: nextId('u'),

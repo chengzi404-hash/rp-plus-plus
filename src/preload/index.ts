@@ -4,6 +4,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CodebaseResult,
   CompactResult,
   FileReference,
   GitBranches,
@@ -29,6 +30,8 @@ const api = {
   pickReferenceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:pickFiles'),
   readReferences: (paths: string[]): Promise<FileReference[]> =>
     ipcRenderer.invoke('workspace:readReferences', paths),
+  searchCodebase: (query: string): Promise<CodebaseResult> =>
+    ipcRenderer.invoke('codebase:context', query),
   listBranches: (): Promise<GitBranches> => ipcRenderer.invoke('git:branches'),
   switchBranch: (branch: string): Promise<GitSwitchResult> =>
     ipcRenderer.invoke('git:switch', branch),

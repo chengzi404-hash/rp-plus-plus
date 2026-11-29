@@ -1,7 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+/* eslint-disable react-hooks/refs */
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBolt, faCircleQuestion, faForward, faLock } from '@fortawesome/free-solid-svg-icons'
-import { ArrowUpIcon, FileIcon, GitBranchIcon, PaperclipIcon, PlusIcon } from './icons'
+import { ArrowUpIcon, FileIcon, GitBranchIcon, PaperclipIcon, PlusIcon, SparkIcon } from './icons'
 import Combobox from './Combobox'
 import { SLASH_COMMANDS } from './commands'
 import { useI18n } from '../../i18n'
@@ -33,6 +34,8 @@ interface MentionState {
   query: string
 }
 
+type MentionOption = { kind: 'codebase' } | { kind: 'file'; path: string }
+
 const MAX_SUGGESTIONS = 8
 
 function Composer(props: ComposerProps): React.JSX.Element {
@@ -42,18 +45,34 @@ function Composer(props: ComposerProps): React.JSX.Element {
   const [mentionIndex, setMentionIndex] = useState(0)
   const [slash, setSlash] = useState<string | null>(null)
   const [slashIndex, setSlashIndex] = useState(0)
+  const [caretTarget, setCaretTarget] = useState<number | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textRef = useRef('')
+
+  useEffect(() => {
+    if (caretTarget === null) return
+    const target = textareaRef.current
+    if (target) {
+      target.focus()
+      target.setSelectionRange(caretTarget, caretTarget)
+    }
+  }, [caretTarget])
 
   const selected =
     props.activeProviderId && props.activeModel
       ? `${props.activeProviderId}::${props.activeModel}`
       : ''
 
-  const suggestions = mention
-    ? props.files
-        .filter((file) => file.toLowerCase().includes(mention.query.toLowerCase()))
-        .slice(0, MAX_SUGGESTIONS)
+  const codebaseVisible = mention !== null && 'codebase'.startsWith(mention.query.toLowerCase())
+
+  const mentionOptions: MentionOption[] = mention
+    ? [
+        ...(codebaseVisible ? [{ kind: 'codebase' as const }] : []),
+        ...props.files
+          .filter((file) => file.toLowerCase().includes(mention.query.toLowerCase()))
+          .slice(0, MAX_SUGGESTIONS)
+          .map((path) => ({ kind: 'file' as const, path }))
+      ]
     : []
 
   const slashSuggestions =
@@ -118,23 +137,16 @@ function Composer(props: ComposerProps): React.JSX.Element {
     insertAtCursor(paths.map((path) => `@${path}`).join(' '))
   }
 
-  const applySuggestion = (path: string): void => {
+  const applyMention = (option: MentionOption): void => {
     if (!mention) return
-    const current = textRef.current
-    const caret = textareaRef.current?.selectionStart ?? current.length
-    const before = current.slice(0, mention.start)
-    const after = current.slice(caret)
-    const inserted = `@${path} `
+    const before = text.slice(0, mention.start)
+    const end = mention.start + mention.query.length + 1
+    const after = text.slice(end)
+    const inserted = option.kind === 'codebase' ? '@codebase ' : `@${option.path} `
     const next = `${before}${inserted}${after}`
-    const nextCaret = before.length + inserted.length
     updateText(next)
     setMention(null)
-    requestAnimationFrame(() => {
-      const target = textareaRef.current
-      if (!target) return
-      target.focus()
-      target.setSelectionRange(nextCaret, nextCaret)
-    })
+    setCaretTarget(before.length + inserted.length)
   }
 
   const applyCommand = (name: string): void => {
@@ -216,20 +228,20 @@ function Composer(props: ComposerProps): React.JSX.Element {
         setMention(null)
         return
       }
-      if (suggestions.length > 0) {
+      if (mentionOptions.length > 0) {
         if (event.key === 'ArrowDown') {
           event.preventDefault()
-          setMentionIndex((index) => (index + 1) % suggestions.length)
+          setMentionIndex((index) => (index + 1) % mentionOptions.length)
           return
         }
         if (event.key === 'ArrowUp') {
           event.preventDefault()
-          setMentionIndex((index) => (index - 1 + suggestions.length) % suggestions.length)
+          setMentionIndex((index) => (index - 1 + mentionOptions.length) % mentionOptions.length)
           return
         }
         if (event.key === 'Enter' || event.key === 'Tab') {
           event.preventDefault()
-          applySuggestion(suggestions[mentionIndex] ?? suggestions[0])
+          applyMention(mentionOptions[mentionIndex] ?? mentionOptions[0])
           return
         }
       }
@@ -275,21 +287,26 @@ function Composer(props: ComposerProps): React.JSX.Element {
             role="listbox"
             onMouseDown={(event) => event.preventDefault()}
           >
-            {suggestions.length === 0 ? (
+            {mentionOptions.length === 0 ? (
               <div className="cx-mention-empty">{t('noMatchingFiles')}</div>
             ) : (
-              suggestions.map((path, index) => (
+              mentionOptions.map((option, index) => (
                 <button
-                  key={path}
+                  key={option.kind === 'codebase' ? 'codebase' : option.path}
                   type="button"
                   role="option"
                   aria-selected={index === mentionIndex}
                   className={`cx-mention-item${index === mentionIndex ? ' is-active' : ''}`}
                   onMouseEnter={() => setMentionIndex(index)}
-                  onClick={() => applySuggestion(path)}
+                  onClick={() => applyMention(option)}
                 >
-                  <FileIcon size={13} />
-                  <span className="cx-mention-path">{path}</span>
+                  {option.kind === 'codebase' ? <SparkIcon size={13} /> : <FileIcon size={13} />}
+                  <span className="cx-mention-path">
+                    {option.kind === 'codebase' ? '@codebase' : option.path}
+                  </span>
+                  {option.kind === 'codebase' && (
+                    <span className="cx-command-desc">{t('codebaseMentionDesc')}</span>
+                  )}
                 </button>
               ))
             )}

@@ -15,7 +15,13 @@ import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
 import { complete } from './providers'
 import { clearSessions, readSessions } from './session-store'
-import { listBranches, listWorkspaceFiles, readReferences, switchBranch } from './workspace'
+import {
+  listBranches,
+  listWorkspaceFiles,
+  readReferences,
+  searchCodebase,
+  switchBranch
+} from './workspace'
 
 function safeFileName(title: string): string {
   const cleaned = title.replace(/[\\/:*?"<>|]/g, '_').trim()
@@ -154,6 +160,10 @@ export function registerIpc(): void {
 
   ipcMain.handle('workspace:readReferences', (_event, paths: string[]) =>
     readReferences(getConfig().workspace, paths)
+  )
+
+  ipcMain.handle('codebase:context', (_event, query: string) =>
+    searchCodebase(getConfig().workspace, query)
   )
 
   ipcMain.handle('git:branches', () => listBranches(getConfig().workspace))
