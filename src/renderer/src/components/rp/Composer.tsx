@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faBolt, faCircleQuestion, faForward, faLock } from '@fortawesome/free-solid-svg-icons'
 import { ArrowUpIcon, ChevronDownIcon, GitBranchIcon, PaperclipIcon, PlusIcon } from './icons'
 import Combobox from './Combobox'
 import { useI18n } from '../../i18n'
@@ -25,6 +27,29 @@ function Composer(props: ComposerProps): React.JSX.Element {
     props.activeProviderId && props.activeModel
       ? `${props.activeProviderId}::${props.activeModel}`
       : ''
+
+  const permissionOptions = [
+    {
+      value: 'read-only',
+      label: t('permissionReadOnly'),
+      icon: <FontAwesomeIcon icon={faLock} className="cx-perm-icon" />
+    },
+    {
+      value: 'ask',
+      label: t('permissionAsk'),
+      icon: <FontAwesomeIcon icon={faCircleQuestion} className="cx-perm-icon" />
+    },
+    {
+      value: 'auto',
+      label: t('permissionAuto'),
+      icon: <FontAwesomeIcon icon={faBolt} className="cx-perm-icon" />
+    },
+    {
+      value: 'bypass',
+      label: t('permissionBypass'),
+      icon: <FontAwesomeIcon icon={faForward} className="cx-perm-icon" />
+    }
+  ]
 
   const submit = (): void => {
     const value = text.trim()
@@ -64,16 +89,11 @@ function Composer(props: ComposerProps): React.JSX.Element {
             <Combobox
               className={`cx-combo--permission cx-combo--${props.permission}`}
               value={props.permission}
-              prefix={t('permissionShort')}
               ariaLabel={t('permissionTitle')}
               placement="top"
+              iconOnly
               onChange={(value) => props.onSelectPermission(value as PermissionLevel)}
-              options={[
-                { value: 'read-only', label: t('permissionReadOnly') },
-                { value: 'ask', label: t('permissionAsk') },
-                { value: 'auto', label: t('permissionAuto') },
-                { value: 'bypass', label: t('permissionBypass') }
-              ]}
+              options={permissionOptions}
             />
             <Combobox
               className={`cx-combo--model${props.models.length === 0 ? ' is-empty' : ''}`}

@@ -12,6 +12,7 @@ interface ComboboxProps {
   disabled?: boolean
   className?: string
   placement?: 'top' | 'bottom'
+  iconOnly?: boolean
 }
 
 function Combobox({
@@ -23,7 +24,8 @@ function Combobox({
   ariaLabel,
   disabled = false,
   className,
-  placement = 'bottom'
+  placement = 'bottom',
+  iconOnly = false
 }: ComboboxProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -64,6 +66,7 @@ function Combobox({
     'cx-combo',
     open ? 'is-open' : '',
     disabled ? 'is-disabled' : '',
+    iconOnly ? 'cx-combo--icon-only' : '',
     className ?? ''
   ]
     .filter(Boolean)
@@ -77,13 +80,20 @@ function Combobox({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
+        title={selected?.label ?? ariaLabel}
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
       >
-        {prefix && <span className="cx-combo-prefix">{prefix}</span>}
-        <span className={`cx-combo-value${selected ? '' : ' is-placeholder'}`}>
-          {selected ? selected.label : placeholder}
-        </span>
+        {iconOnly && selected ? (
+          <span className="cx-combo-icon">{selected.icon}</span>
+        ) : (
+          <>
+            {prefix && <span className="cx-combo-prefix">{prefix}</span>}
+            <span className={`cx-combo-value${selected ? '' : ' is-placeholder'}`}>
+              {selected ? selected.label : placeholder}
+            </span>
+          </>
+        )}
         <ChevronDownIcon size={13} />
       </button>
 
@@ -98,12 +108,15 @@ function Combobox({
                   key={option.value}
                   role="option"
                   aria-selected={option.value === value}
+                  aria-label={option.label}
+                  title={option.label}
                   className={`cx-combo-option${option.value === value ? ' is-selected' : ''}`}
                   onClick={() => {
                     onChange(option.value)
                     setOpen(false)
                   }}
                 >
+                  {option.icon && <span className="cx-combo-option-icon">{option.icon}</span>}
                   <span className="cx-combo-option-label">{option.label}</span>
                   {option.hint && <span className="cx-combo-option-hint">{option.hint}</span>}
                   {option.value === value && <CheckIcon size={12} />}

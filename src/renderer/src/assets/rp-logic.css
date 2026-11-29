@@ -1178,7 +1178,33 @@
 
 .cx-combo-option > svg {
   flex: 0 0 auto;
-  color: var(--cx-green);
+  color: var(--cx-text-3);
+}
+
+.cx-combo--icon-only .cx-combo-trigger {
+  gap: 4px;
+  padding: 0 7px;
+}
+
+.cx-combo--icon-only .cx-combo-popup {
+  min-width: 46px;
+}
+
+.cx-combo-icon,
+.cx-combo-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cx-text-3);
+}
+
+.cx-combo-option-icon {
+  flex: 0 0 auto;
+}
+
+.cx-perm-icon {
+  font-size: 13px;
+  color: var(--cx-text-3);
 }
 
 .cx-ediff {

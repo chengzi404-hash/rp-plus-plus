@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { SessionMessage, ToolCall } from '../../../../shared/types'
 
 export type { ToolRun, ToolRunStatus } from '../../../../shared/types'
@@ -14,6 +15,7 @@ export interface ComboboxOption {
   label: string
   group?: string
   hint?: string
+  icon?: ReactNode
 }
 
 export interface ModelOption {
