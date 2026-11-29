@@ -15,7 +15,8 @@ function Sidebar({
   onSelect,
   onNewTask,
   onDeleteTask,
-  onOpenSettings
+  onOpenSettings,
+  onPickWorkspace
 }: {
   sessions: Session[]
   activeSessionId: string | null
@@ -24,6 +25,7 @@ function Sidebar({
   onNewTask: () => void
   onDeleteTask: (id: string) => void
   onOpenSettings: () => void
+  onPickWorkspace: () => void
 }): React.JSX.Element {
   const { t } = useI18n()
   return (
@@ -33,7 +35,13 @@ function Sidebar({
           <SparkIcon size={15} />
         </div>
         <span className="cx-brand-name">Rp++</span>
-        <button type="button" className="cx-icon-btn cx-brand-menu" aria-label="switch workspace">
+        <button
+          type="button"
+          className="cx-icon-btn cx-brand-menu"
+          onClick={onPickWorkspace}
+          title={t('selectWorkspace')}
+          aria-label={t('selectWorkspace')}
+        >
           <ChevronDownIcon size={15} />
         </button>
       </div>

@@ -1,6 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { AgentEvent, AppConfig, ChatMessage } from '../shared/types'
-import { abortAgent, runAgent } from './agent'
+import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
 
 export function registerIpc(): void {
@@ -8,17 +8,28 @@ export function registerIpc(): void {
 
   ipcMain.handle('config:update', (_event, patch: Partial<AppConfig>) => updateConfig(patch))
 
-  ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {
+  ipcMain.handle('workspace:pick', async (event) => {
     const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
-    await runAgent(
-      id,
-      messages,
-      (payload: AgentEvent) => {
-        if (!event.sender.isDestroyed()) event.sender.send('chat:event', id, payload)
-      },
-      window
-    )
+    const options = {
+      title: 'Select workspace',
+      properties: ['openDirectory' as const]
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) return getConfig()
+    return updateConfig({ workspace: result.filePaths[0] })
+  })
+
+  ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {
+    await runAgent(id, messages, (payload: AgentEvent) => {
+      if (!event.sender.isDestroyed()) event.sender.send('chat:event', id, payload)
+    })
   })
 
   ipcMain.on('chat:abort', (_event, id: string) => abortAgent(id))
+
+  ipcMain.on('approval:respond', (_event, requestId: string, allow: boolean) =>
+    resolveApproval(requestId, allow)
+  )
 }

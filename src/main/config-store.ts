@@ -21,6 +21,7 @@ function normalize(loaded: Partial<AppConfig>): AppConfig {
   return {
     providers: Array.isArray(loaded.providers) ? loaded.providers : [],
     todos: Array.isArray(loaded.todos) ? loaded.todos : [],
+    workspace: typeof loaded.workspace === 'string' ? loaded.workspace : '',
     sessions,
     activeSessionId,
     settings: { ...DEFAULT_CONFIG.settings, ...(loaded.settings ?? {}) }
@@ -54,6 +55,7 @@ export function updateConfig(patch: Partial<AppConfig>): AppConfig {
   const current = getConfig()
   const next: AppConfig = {
     providers: patch.providers ?? current.providers,
+    workspace: patch.workspace ?? current.workspace,
     todos: patch.todos ?? current.todos,
     sessions: patch.sessions ?? current.sessions,
     activeSessionId:

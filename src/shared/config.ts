@@ -23,6 +23,52 @@ export const PROVIDER_KINDS: Record<
   }
 }
 
+export interface ProviderPreset {
+  id: string
+  name: string
+  kind: ProviderKind
+  baseUrl: string
+  models: string[]
+}
+
+export const PROVIDER_PRESETS: ProviderPreset[] = [
+  {
+    id: 'openai',
+    name: 'OpenAI',
+    kind: 'openai',
+    baseUrl: 'https://api.openai.com/v1',
+    models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'o3-mini']
+  },
+  {
+    id: 'openai-responses',
+    name: 'OpenAI (Responses)',
+    kind: 'responses',
+    baseUrl: 'https://api.openai.com/v1',
+    models: ['gpt-4.1', 'gpt-4o', 'o3']
+  },
+  {
+    id: 'anthropic',
+    name: 'Anthropic',
+    kind: 'anthropic',
+    baseUrl: 'https://api.anthropic.com',
+    models: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-4-5']
+  },
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    kind: 'openai',
+    baseUrl: 'https://api.deepseek.com/v1',
+    models: ['deepseek-chat', 'deepseek-reasoner']
+  },
+  {
+    id: 'moonshot',
+    name: 'Moonshot AI',
+    kind: 'openai',
+    baseUrl: 'https://api.moonshot.cn/v1',
+    models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k']
+  }
+]
+
 export const DEFAULT_ENABLED_TOOLS: ToolName[] = [...TOOL_NAMES]
 
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
@@ -141,6 +187,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     activeModel: null
   },
   todos: [],
+  workspace: '',
   sessions: [],
   activeSessionId: null
 }

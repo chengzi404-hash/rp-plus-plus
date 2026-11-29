@@ -1,6 +1,6 @@
 export type ProviderKind = 'anthropic' | 'openai' | 'responses'
 
-export type PermissionLevel = 'read-only' | 'ask' | 'auto'
+export type PermissionLevel = 'read-only' | 'ask' | 'auto' | 'bypass'
 
 export type Locale = 'zh' | 'en'
 
@@ -73,6 +73,7 @@ export interface Settings {
 export interface AppConfig {
   providers: Provider[]
   settings: Settings
+  workspace: string
   todos: Todo[]
   sessions: Session[]
   activeSessionId: string | null
@@ -118,5 +119,6 @@ export type AgentEvent =
   | { type: 'assistant'; content: string }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string }
+  | { type: 'approval_request'; requestId: string; call: ToolCall }
   | { type: 'error'; message: string }
   | { type: 'done' }

@@ -1,14 +1,36 @@
 import { CheckIcon, GitBranchIcon, MoreIcon, ShareIcon } from './icons'
 import { useI18n } from '../../i18n'
 
-function TopBar({ title, busy }: { title: string; busy: boolean }): React.JSX.Element {
+function workspaceLabel(workspace: string): string {
+  const parts = workspace.split(/[\\/]/).filter(Boolean)
+  return parts[parts.length - 1] ?? ''
+}
+
+function TopBar({
+  title,
+  busy,
+  workspace,
+  onPickWorkspace
+}: {
+  title: string
+  busy: boolean
+  workspace: string
+  onPickWorkspace: () => void
+}): React.JSX.Element {
   const { t } = useI18n()
   return (
     <header className="cx-topbar">
       <div className="cx-topbar-left">
         <h1 className="cx-task-heading">{title}</h1>
         <div className="cx-topbar-meta">
-          <span className="cx-repo">rp-plus-plus</span>
+          <button
+            type="button"
+            className="cx-repo cx-repo-btn"
+            title={workspace || t('noWorkspace')}
+            onClick={onPickWorkspace}
+          >
+            {workspaceLabel(workspace) || t('noWorkspace')}
+          </button>
           <span className="cx-sep">/</span>
           <span className="cx-chip">
             <GitBranchIcon size={12} />

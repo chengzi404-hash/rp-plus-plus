@@ -6,9 +6,12 @@ const api = {
   getConfig: (): Promise<AppConfig> => ipcRenderer.invoke('config:get'),
   updateConfig: (patch: Partial<AppConfig>): Promise<AppConfig> =>
     ipcRenderer.invoke('config:update', patch),
+  pickWorkspace: (): Promise<AppConfig> => ipcRenderer.invoke('workspace:pick'),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),
   abortChat: (id: string): void => ipcRenderer.send('chat:abort', id),
+  respondApproval: (requestId: string, allow: boolean): void =>
+    ipcRenderer.send('approval:respond', requestId, allow),
   onChatEvent: (callback: (id: string, event: AgentEvent) => void): (() => void) => {
     const listener = (_event: IpcRendererEvent, id: string, payload: AgentEvent): void =>
       callback(id, payload)

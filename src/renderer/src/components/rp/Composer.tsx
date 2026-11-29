@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowUpIcon, ChevronDownIcon, GitBranchIcon, PaperclipIcon, PlusIcon } from './icons'
+import Combobox from './Combobox'
 import { useI18n } from '../../i18n'
+import type { PermissionLevel } from '../../../../shared/types'
 import type { ModelOption } from './types'
 
 interface ComposerProps {
@@ -9,9 +11,11 @@ interface ComposerProps {
   models: ModelOption[]
   activeProviderId: string | null
   activeModel: string | null
+  permission: PermissionLevel
   onSend: (text: string) => void
   onStop: () => void
   onSelectModel: (providerId: string, model: string) => void
+  onSelectPermission: (permission: PermissionLevel) => void
 }
 
 function Composer(props: ComposerProps): React.JSX.Element {
@@ -21,7 +25,6 @@ function Composer(props: ComposerProps): React.JSX.Element {
     props.activeProviderId && props.activeModel
       ? `${props.activeProviderId}::${props.activeModel}`
       : ''
-  const providerIds = Array.from(new Set(props.models.map((item) => item.providerId)))
 
   const submit = (): void => {
     const value = text.trim()
@@ -58,40 +61,38 @@ function Composer(props: ComposerProps): React.JSX.Element {
               main
               <ChevronDownIcon size={13} />
             </span>
-            <span className={`cx-model-field${props.models.length === 0 ? ' is-empty' : ''}`}>
-              <select
-                className="cx-model-select"
-                value={selected}
-                disabled={props.models.length === 0}
-                aria-label={t('model')}
-                onChange={(event) => {
-                  const value = event.target.value
-                  const index = value.indexOf('::')
-                  if (index === -1) return
-                  props.onSelectModel(value.slice(0, index), value.slice(index + 2))
-                }}
-              >
-                <option value="">
-                  {props.models.length === 0 ? t('noModel') : t('selectModel')}
-                </option>
-                {providerIds.map((providerId) => {
-                  const group = props.models.filter((item) => item.providerId === providerId)
-                  return (
-                    <optgroup key={providerId} label={group[0]?.providerName ?? providerId}>
-                      {group.map((item) => (
-                        <option
-                          key={`${providerId}-${item.model}`}
-                          value={`${providerId}::${item.model}`}
-                        >
-                          {item.model}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )
-                })}
-              </select>
-              <ChevronDownIcon size={13} />
-            </span>
+            <Combobox
+              className={`cx-combo--permission cx-combo--${props.permission}`}
+              value={props.permission}
+              prefix={t('permissionShort')}
+              ariaLabel={t('permissionTitle')}
+              placement="top"
+              onChange={(value) => props.onSelectPermission(value as PermissionLevel)}
+              options={[
+                { value: 'read-only', label: t('permissionReadOnly') },
+                { value: 'ask', label: t('permissionAsk') },
+                { value: 'auto', label: t('permissionAuto') },
+                { value: 'bypass', label: t('permissionBypass') }
+              ]}
+            />
+            <Combobox
+              className={`cx-combo--model${props.models.length === 0 ? ' is-empty' : ''}`}
+              value={selected}
+              placeholder={props.models.length === 0 ? t('noModel') : t('selectModel')}
+              ariaLabel={t('model')}
+              placement="top"
+              disabled={props.models.length === 0}
+              onChange={(value) => {
+                const index = value.indexOf('::')
+                if (index === -1) return
+                props.onSelectModel(value.slice(0, index), value.slice(index + 2))
+              }}
+              options={props.models.map((item) => ({
+                value: `${item.providerId}::${item.model}`,
+                label: item.model,
+                group: item.providerName
+              }))}
+            />
           </div>
           <div className="cx-composer-right">
             <button type="button" className="cx-icon-btn" aria-label={t('attach')}>

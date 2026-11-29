@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, ChatMessage, Session, SessionMessage } from '../../../../shared/types'
 import { api, hasBridge } from '../../api'
 import { I18nProvider, useI18n } from '../../i18n'
+import ApprovalBar from './ApprovalBar'
 import Composer from './Composer'
 import Conversation from './Conversation'
 import SettingsModal from './SettingsModal'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
-import type { ModelOption } from './types'
+import type { ApprovalRequest, ModelOption } from './types'
 
 let counter = 0
 const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${counter++}`
@@ -46,13 +47,16 @@ function Workbench({
   )
   const [streaming, setStreaming] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [approval, setApproval] = useState<ApprovalRequest | null>(null)
 
   const sessionsRef = useRef(sessions)
   const activeIdRef = useRef(activeId)
+  const approvalRef = useRef<ApprovalRequest | null>(approval)
   const activeRequest = useRef<string | null>(null)
   const requestSessionId = useRef<string | null>(null)
   sessionsRef.current = sessions
   activeIdRef.current = activeId
+  approvalRef.current = approval
 
   const commit = useCallback((next: Session[]): void => {
     sessionsRef.current = next
@@ -117,6 +121,8 @@ function Workbench({
             )
           }))
         )
+      } else if (event.type === 'approval_request') {
+        setApproval({ requestId: event.requestId, call: event.call })
       } else if (event.type === 'assistant') {
         const content = event.content
         updateSession(sessionId, (session) =>
@@ -136,6 +142,7 @@ function Workbench({
           updatedAt: Date.now()
         }))
         void persist({ sessions: next, activeSessionId: activeIdRef.current })
+        setApproval(null)
         setStreaming(false)
         activeRequest.current = null
         requestSessionId.current = null
@@ -148,6 +155,7 @@ function Workbench({
       const trimmed = text.trim()
       if (!trimmed || streaming) return
 
+      setApproval(null)
       let session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
       if (!session) {
         session = {
@@ -207,6 +215,7 @@ function Workbench({
           }))
         )
         void persist({ sessions: failed, activeSessionId: activeIdRef.current })
+        setApproval(null)
         setStreaming(false)
         activeRequest.current = null
         requestSessionId.current = null
@@ -215,8 +224,16 @@ function Workbench({
     [streaming, commit, activate, updateSession, persist]
   )
 
+  const respondApproval = useCallback((allow: boolean): void => {
+    const current = approvalRef.current
+    if (current) api.respondApproval(current.requestId, allow)
+    approvalRef.current = null
+    setApproval(null)
+  }, [])
+
   const stop = useCallback((): void => {
     if (activeRequest.current) api.abortChat(activeRequest.current)
+    setApproval(null)
   }, [])
 
   const selectSession = useCallback(
@@ -285,6 +302,11 @@ function Workbench({
     [persist]
   )
 
+  const pickWorkspace = useCallback(async (): Promise<void> => {
+    const next = await api.pickWorkspace()
+    setConfig(next)
+  }, [setConfig])
+
   const activeSession = sessions.find((session) => session.id === activeId) ?? null
   const messages = activeSession?.messages ?? []
   const title = activeSession?.title ?? t('untitledTask')
@@ -299,13 +321,24 @@ function Workbench({
         onNewTask={newTask}
         onDeleteTask={deleteTask}
         onOpenSettings={() => setSettingsOpen(true)}
+        onPickWorkspace={pickWorkspace}
       />
       <main className="rp-main">
-        <TopBar title={title} busy={streaming} />
+        <TopBar
+          title={title}
+          busy={streaming}
+          workspace={config.workspace}
+          onPickWorkspace={pickWorkspace}
+        />
         <Conversation
           messages={messages}
           streaming={streaming}
           model={config.settings.activeModel}
+        />
+        <ApprovalBar
+          approval={approval}
+          onAllow={() => respondApproval(true)}
+          onDeny={() => respondApproval(false)}
         />
         <Composer
           streaming={streaming}
@@ -313,9 +346,13 @@ function Workbench({
           models={models}
           activeProviderId={config.settings.activeProviderId}
           activeModel={config.settings.activeModel}
+          permission={config.settings.permission}
           onSend={send}
           onStop={stop}
           onSelectModel={selectModel}
+          onSelectPermission={(permission) => {
+            void persist({ settings: { ...config.settings, permission } })
+          }}
         />
       </main>
       {settingsOpen && (

@@ -1,4 +1,5 @@
 import { CheckIcon, SparkIcon } from './icons'
+import Markdown from './Markdown'
 import { useI18n } from '../../i18n'
 import type { ToolRun, UIMessage } from './types'
 
@@ -87,7 +88,7 @@ function Conversation({
                 {model && <span className="cx-assistant-model">{model}</span>}
               </div>
               <div className="cx-assistant-body">
-                {message.content && <p className="cx-assistant-text">{message.content}</p>}
+                {message.content && <Markdown content={message.content} />}
                 {message.tools.length > 0 && <ToolCard tools={message.tools} />}
                 {streaming && message.content === '' && message.tools.length === 0 && (
                   <div className="cx-thinking">

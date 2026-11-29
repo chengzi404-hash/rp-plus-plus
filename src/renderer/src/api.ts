@@ -13,12 +13,17 @@ export const api = {
     bridge ? bridge.getConfig() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
   updateConfig: (patch: Partial<AppConfig>): Promise<AppConfig> =>
     bridge ? bridge.updateConfig(patch) : Promise.resolve(DEFAULT_CONFIG),
+  pickWorkspace: (): Promise<AppConfig> =>
+    bridge ? bridge.pickWorkspace() : Promise.resolve(DEFAULT_CONFIG),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {
     if (!bridge) return Promise.reject(new Error('preview'))
     return bridge.sendChat(id, messages)
   },
   abortChat: (id: string): void => {
     bridge?.abortChat(id)
+  },
+  respondApproval: (requestId: string, allow: boolean): void => {
+    bridge?.respondApproval(requestId, allow)
   },
   onChatEvent: (callback: (id: string, event: AgentEvent) => void): (() => void) =>
     bridge ? bridge.onChatEvent(callback) : () => undefined

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PROVIDER_KINDS, TOOL_DEFINITIONS } from '../../../../shared/config'
+import { PROVIDER_KINDS, PROVIDER_PRESETS, TOOL_DEFINITIONS } from '../../../../shared/config'
 import {
   TOOL_NAMES,
   type AppConfig,
@@ -14,7 +14,8 @@ import { useI18n } from '../../i18n'
 const PERMISSIONS: { level: PermissionLevel; label: string; desc: string }[] = [
   { level: 'read-only', label: 'permissionReadOnly', desc: 'permissionReadOnlyDesc' },
   { level: 'ask', label: 'permissionAsk', desc: 'permissionAskDesc' },
-  { level: 'auto', label: 'permissionAuto', desc: 'permissionAutoDesc' }
+  { level: 'auto', label: 'permissionAuto', desc: 'permissionAutoDesc' },
+  { level: 'bypass', label: 'permissionBypass', desc: 'permissionBypassDesc' }
 ]
 
 function uid(): string {
@@ -86,6 +87,26 @@ function SettingsModal({
     }))
   }
 
+  const addPreset = (presetId: string): void => {
+    if (presetId === 'custom') {
+      setProviders((prev) => [...prev, makeProvider('openai')])
+      return
+    }
+    const preset = PROVIDER_PRESETS.find((item) => item.id === presetId)
+    if (!preset) return
+    setProviders((prev) => [
+      ...prev,
+      {
+        id: uid(),
+        name: preset.name,
+        kind: preset.kind,
+        baseUrl: preset.baseUrl,
+        apiKey: '',
+        models: [...preset.models]
+      }
+    ])
+  }
+
   const save = (): void => {
     const cleaned = providers.map((provider) => ({
       ...provider,
@@ -130,13 +151,22 @@ function SettingsModal({
           <section className="cx-section">
             <div className="cx-section-head">
               <h3>{t('providersTitle')}</h3>
-              <button
-                type="button"
-                className="cx-btn"
-                onClick={() => setProviders((prev) => [...prev, makeProvider('openai')])}
+              <select
+                className="cx-preset-add"
+                value=""
+                aria-label={t('addProvider')}
+                onChange={(event) => addPreset(event.target.value)}
               >
-                {t('addProvider')}
-              </button>
+                <option value="" disabled>
+                  {t('addProvider')}…
+                </option>
+                {PROVIDER_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.name}
+                  </option>
+                ))}
+                <option value="custom">{t('customProvider')}</option>
+              </select>
             </div>
             {providers.length === 0 && <p className="cx-muted">{t('noProviders')}</p>}
             {providers.map((provider) => (

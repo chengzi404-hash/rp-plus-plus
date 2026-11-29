@@ -29,8 +29,13 @@ function clamp(text: string): string {
   return `${text.slice(0, MAX_OUTPUT)}\n… (${text.length - MAX_OUTPUT} characters truncated)`
 }
 
+function baseDir(): string {
+  const workspace = getConfig().workspace
+  return workspace.length > 0 ? workspace : process.cwd()
+}
+
 function resolvePath(path: string): string {
-  return isAbsolute(path) ? path : resolve(process.cwd(), path)
+  return isAbsolute(path) ? path : resolve(baseDir(), path)
 }
 
 function fail(message: string): ToolResult {
@@ -84,7 +89,7 @@ async function editTool(args: Record<string, unknown>): Promise<ToolResult> {
 async function runTool(args: Record<string, unknown>): Promise<ToolResult> {
   const command = str(args, 'command')
   if (!command) return fail('Missing required argument: command')
-  const cwd = str(args, 'cwd') ? resolvePath(str(args, 'cwd') as string) : process.cwd()
+  const cwd = str(args, 'cwd') ? resolvePath(str(args, 'cwd') as string) : baseDir()
   const timeout = num(args, 'timeoutMs') ?? 60000
   try {
     const { stdout, stderr } = await execAsync(command, {

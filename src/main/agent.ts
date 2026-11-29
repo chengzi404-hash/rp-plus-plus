@@ -1,4 +1,3 @@
-import { BrowserWindow, dialog } from 'electron'
 import { TOOL_DEFINITIONS } from '../shared/config'
 import type { AgentEvent, AppConfig, ChatMessage, ToolCall, ToolDefinition } from '../shared/types'
 import { getConfig } from './config-store'
@@ -7,15 +6,46 @@ import { executeTool } from './tools'
 
 const MAX_TURNS = 12
 const controllers = new Map<string, AbortController>()
+const approvals = new Map<string, (allow: boolean) => void>()
 
 export function abortAgent(id: string): void {
   controllers.get(id)?.abort()
 }
 
+export function resolveApproval(requestId: string, allow: boolean): void {
+  approvals.get(requestId)?.(allow)
+}
+
+function requestApproval(
+  call: ToolCall,
+  emit: (event: AgentEvent) => void,
+  signal: AbortSignal
+): Promise<boolean> {
+  const requestId = `approval-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return new Promise<boolean>((resolve) => {
+    let settled = false
+    const finish = (allow: boolean): void => {
+      if (settled) return
+      settled = true
+      approvals.delete(requestId)
+      resolve(allow)
+    }
+    const onAbort = (): void => finish(false)
+    if (signal.aborted) {
+      resolve(false)
+      return
+    }
+    approvals.set(requestId, finish)
+    signal.addEventListener('abort', onAbort, { once: true })
+    emit({ type: 'approval_request', requestId, call })
+  })
+}
+
 async function gate(
   call: ToolCall,
   config: AppConfig,
-  window?: BrowserWindow
+  emit: (event: AgentEvent) => void,
+  signal: AbortSignal
 ): Promise<true | string> {
   const definition = TOOL_DEFINITIONS.find((tool) => tool.name === call.name)
   if (!definition) return `Unknown tool: ${call.name}`
@@ -24,31 +54,21 @@ async function gate(
   }
   if (!definition.dangerous) return true
 
+  if (config.settings.permission === 'bypass') return true
   if (config.settings.permission === 'read-only') {
     return 'Permission denied: the current permission level is read-only.'
   }
-
-  if (config.settings.permission === 'ask' && window) {
-    const result = await dialog.showMessageBox(window, {
-      type: 'question',
-      buttons: ['Allow', 'Deny'],
-      defaultId: 1,
-      cancelId: 1,
-      title: 'Confirm tool execution',
-      message: `Allow "${call.name}" to run?`,
-      detail: JSON.stringify(call.arguments, null, 2).slice(0, 1000)
-    })
-    return result.response === 0 ? true : 'The user denied this action.'
+  if (config.settings.permission === 'ask') {
+    const allow = await requestApproval(call, emit, signal)
+    return allow ? true : 'The user denied this action.'
   }
-
   return true
 }
 
 export async function runAgent(
   id: string,
   incoming: ChatMessage[],
-  emit: (event: AgentEvent) => void,
-  window?: BrowserWindow
+  emit: (event: AgentEvent) => void
 ): Promise<void> {
   const config = getConfig()
   const provider = config.providers.find((item) => item.id === config.settings.activeProviderId)
@@ -84,7 +104,7 @@ export async function runAgent(
         history.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls })
         for (const call of result.toolCalls) {
           emit({ type: 'tool_start', call })
-          const verdict = await gate(call, config, window)
+          const verdict = await gate(call, config, emit, controller.signal)
           const outcome =
             verdict === true ? await executeTool(call) : { ok: false, output: verdict }
           emit({ type: 'tool_end', call, ok: outcome.ok, output: outcome.output })
