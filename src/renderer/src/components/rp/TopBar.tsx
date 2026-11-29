@@ -1,30 +1,32 @@
 import { CheckIcon, GitBranchIcon, MoreIcon, ShareIcon } from './icons'
+import { useI18n } from '../../i18n'
 
-function TopBar(): React.JSX.Element {
+function TopBar({ title, busy }: { title: string; busy: boolean }): React.JSX.Element {
+  const { t } = useI18n()
   return (
     <header className="cx-topbar">
       <div className="cx-topbar-left">
-        <h1 className="cx-task-heading">重构认证中间件并补充测试</h1>
+        <h1 className="cx-task-heading">{title}</h1>
         <div className="cx-topbar-meta">
           <span className="cx-repo">rp-plus-plus</span>
           <span className="cx-sep">/</span>
           <span className="cx-chip">
             <GitBranchIcon size={12} />
-            feat/auth-refactor
+            main
           </span>
         </div>
       </div>
 
       <div className="cx-topbar-right">
-        <span className="cx-status cx-status--completed">
-          <CheckIcon size={13} />
-          已完成
+        <span className={`cx-status ${busy ? 'cx-status--running' : 'cx-status--completed'}`}>
+          {busy ? <span className="cx-spinner" /> : <CheckIcon size={13} />}
+          {busy ? t('running') : t('completed')}
         </span>
         <button type="button" className="cx-btn cx-btn-ghost">
           <ShareIcon size={14} />
-          分享
+          {t('share')}
         </button>
-        <button type="button" className="cx-icon-btn" aria-label="更多操作">
+        <button type="button" className="cx-icon-btn" aria-label={t('more')}>
           <MoreIcon size={16} />
         </button>
       </div>

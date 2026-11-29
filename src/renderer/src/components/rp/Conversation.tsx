@@ -1,87 +1,43 @@
-import { CheckIcon, CopyIcon, FileIcon, SparkIcon, TerminalIcon } from './icons'
-import { activitySteps, changedFiles, diffLines, type ChangedFile, type Step } from './data'
+import { CheckIcon, SparkIcon } from './icons'
+import { useI18n } from '../../i18n'
+import type { ToolRun, UIMessage } from './types'
 
-function DiffCard(): React.JSX.Element {
-  const additions = changedFiles.reduce((sum, file) => sum + file.additions, 0)
-  const deletions = changedFiles.reduce((sum, file) => sum + file.deletions, 0)
-
+function ToolCard({ tools }: { tools: ToolRun[] }): React.JSX.Element {
+  const { t } = useI18n()
+  const finished = tools.filter((tool) => tool.status !== 'running').length
   return (
-    <div className="cx-diff-card">
-      <div className="cx-diff-head">
-        <span className="cx-diff-title">
-          <FileIcon size={14} />
-          {changedFiles.length} 个文件已更改
-        </span>
-        <span className="cx-diff-stat">
-          <span className="cx-add">+{additions}</span>
-          <span className="cx-del">−{deletions}</span>
-        </span>
-      </div>
-
-      <ul className="cx-diff-files">
-        {changedFiles.map((file: ChangedFile) => (
-          <li className="cx-diff-file" key={file.path}>
-            <span className={`cx-file-status cx-file-status--${file.status}`}>{file.status}</span>
-            <span className="cx-file-path">{file.path}</span>
-            <span className="cx-file-stat">
-              {file.additions > 0 && <span className="cx-add">+{file.additions}</span>}
-              {file.deletions > 0 && <span className="cx-del">−{file.deletions}</span>}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="cx-code">
-        <div className="cx-code-head">
-          <TerminalIcon size={13} />
-          <span className="cx-code-file">src/main/auth/middleware.ts</span>
-          <button type="button" className="cx-icon-btn cx-code-copy" aria-label="复制差异">
-            <CopyIcon size={13} />
-          </button>
-        </div>
-        <div className="cx-diff-body">
-          {diffLines.map((line, index) => (
-            <div className={`cx-diff-line cx-diff-line--${line.type}`} key={index}>
-              <span className="cx-ln">{line.left ?? ''}</span>
-              <span className="cx-ln">{line.right ?? ''}</span>
-              <span className="cx-sign">
-                {line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' '}
-              </span>
-              <span className="cx-txt">{line.text || '\u00A0'}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function StepIcon({ state }: { state: Step['state'] }): React.JSX.Element {
-  if (state === 'running') {
-    return <span className="cx-spinner" />
-  }
-  if (state === 'done') {
-    return <CheckIcon size={12} />
-  }
-  return <span className="cx-step-hollow" />
-}
-
-function ActivityCard(): React.JSX.Element {
-  return (
-    <div className="cx-activity">
-      <div className="cx-activity-head">
+    <div className="cx-tool-card">
+      <div className="cx-tool-card-head">
         <SparkIcon size={13} />
-        活动
-        <span className="cx-activity-count">{activitySteps.length} 个步骤</span>
+        <span>{t('activityTitle')}</span>
+        <span className="cx-tool-card-count">
+          {finished}/{tools.length}
+        </span>
       </div>
-      <ul className="cx-steps">
-        {activitySteps.map((step) => (
-          <li key={step.id} className={`cx-step cx-step--${step.state}`}>
-            <span className="cx-step-icon">
-              <StepIcon state={step.state} />
-            </span>
-            <span className="cx-step-label">{step.label}</span>
-            {step.detail && <span className="cx-step-detail">{step.detail}</span>}
+      <ul className="cx-tool-list">
+        {tools.map((tool) => (
+          <li key={tool.id} className={`cx-tool cx-tool--${tool.status}`}>
+            <div className="cx-tool-head">
+              <span className="cx-tool-icon">
+                {tool.status === 'running' ? (
+                  <span className="cx-spinner" />
+                ) : tool.status === 'done' ? (
+                  <CheckIcon size={12} />
+                ) : (
+                  <span className="cx-tool-fail">×</span>
+                )}
+              </span>
+              <span className="cx-tool-name">{t(`tool.${tool.name}`)}</span>
+              <span className="cx-tool-status">
+                {tool.status === 'running'
+                  ? t('toolRunning')
+                  : tool.status === 'done'
+                    ? t('toolDone')
+                    : t('toolFailed')}
+              </span>
+            </div>
+            <div className="cx-tool-args">{tool.args}</div>
+            {tool.output && <pre className="cx-tool-output">{tool.output.slice(0, 4000)}</pre>}
           </li>
         ))}
       </ul>
@@ -89,42 +45,60 @@ function ActivityCard(): React.JSX.Element {
   )
 }
 
-function Conversation(): React.JSX.Element {
+function Conversation({
+  messages,
+  streaming,
+  model
+}: {
+  messages: UIMessage[]
+  streaming: boolean
+  model: string | null
+}): React.JSX.Element {
+  const { t } = useI18n()
+
+  if (messages.length === 0) {
+    return (
+      <div className="cx-conversation">
+        <div className="cx-empty">
+          <span className="cx-empty-icon">
+            <SparkIcon size={22} />
+          </span>
+          <p>{t('emptyConversation')}</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="cx-conversation">
       <div className="cx-conversation-inner">
-        <div className="cx-msg cx-msg--user">
-          <div className="cx-msg-bubble">
-            重构认证中间件以使用新的会话存储，并为令牌刷新流程补充单元测试。确保类型检查通过。
-          </div>
-        </div>
-
-        <div className="cx-msg cx-msg--assistant">
-          <div className="cx-assistant-head">
-            <span className="cx-avatar">
-              <SparkIcon size={15} />
-            </span>
-            <span className="cx-assistant-name">Rp++</span>
-            <span className="cx-assistant-model">Model</span>
-          </div>
-
-          <div className="cx-assistant-body">
-            <p>
-              已将 <span className="cx-inline-code">authMiddleware</span> 改为通过新的{' '}
-              <span className="cx-inline-code">sessionStore</span>{' '}
-              解析会话，并补充了令牌刷新路径的测试覆盖。
-            </p>
-
-            <ActivityCard />
-
-            <DiffCard />
-
-            <p className="cx-assistant-note">
-              <CheckIcon size={13} />
-              类型检查通过，12 个认证测试全部通过。
-            </p>
-          </div>
-        </div>
+        {messages.map((message) =>
+          message.role === 'user' ? (
+            <div className="cx-msg cx-msg--user" key={message.id}>
+              <div className="cx-msg-bubble">{message.content}</div>
+            </div>
+          ) : (
+            <div className="cx-msg cx-msg--assistant" key={message.id}>
+              <div className="cx-assistant-head">
+                <span className="cx-avatar">
+                  <SparkIcon size={15} />
+                </span>
+                <span className="cx-assistant-name">Rp++</span>
+                {model && <span className="cx-assistant-model">{model}</span>}
+              </div>
+              <div className="cx-assistant-body">
+                {message.content && <p className="cx-assistant-text">{message.content}</p>}
+                {message.tools.length > 0 && <ToolCard tools={message.tools} />}
+                {streaming && message.content === '' && message.tools.length === 0 && (
+                  <div className="cx-thinking">
+                    <span className="cx-spinner" />
+                    {t('thinking')}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        )}
       </div>
     </div>
   )

@@ -1,18 +1,347 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AppConfig, ChatMessage, Session, SessionMessage } from '../../../../shared/types'
+import { api, hasBridge } from '../../api'
+import { I18nProvider, useI18n } from '../../i18n'
+import Composer from './Composer'
+import Conversation from './Conversation'
+import SettingsModal from './SettingsModal'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
-import Conversation from './Conversation'
-import Composer from './Composer'
+import type { ModelOption } from './types'
 
-function RpWorkbench(): React.JSX.Element {
+let counter = 0
+const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${counter++}`
+
+function withLastAssistant(
+  session: Session,
+  updater: (message: SessionMessage) => SessionMessage
+): Session {
+  let index = -1
+  for (let i = session.messages.length - 1; i >= 0; i -= 1) {
+    if (session.messages[i].role === 'assistant') {
+      index = i
+      break
+    }
+  }
+  if (index === -1) return session
+  return {
+    ...session,
+    updatedAt: Date.now(),
+    messages: session.messages.map((message, i) => (i === index ? updater(message) : message))
+  }
+}
+
+function Workbench({
+  config,
+  setConfig
+}: {
+  config: AppConfig
+  setConfig: (config: AppConfig) => void
+}): React.JSX.Element {
+  const { t } = useI18n()
+  const initialSessions = config.sessions ?? []
+  const [sessions, setSessions] = useState<Session[]>(initialSessions)
+  const [activeId, setActiveId] = useState<string | null>(
+    config.activeSessionId ?? initialSessions[0]?.id ?? null
+  )
+  const [streaming, setStreaming] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  const sessionsRef = useRef(sessions)
+  const activeIdRef = useRef(activeId)
+  const activeRequest = useRef<string | null>(null)
+  const requestSessionId = useRef<string | null>(null)
+  sessionsRef.current = sessions
+  activeIdRef.current = activeId
+
+  const commit = useCallback((next: Session[]): void => {
+    sessionsRef.current = next
+    setSessions(next)
+  }, [])
+
+  const activate = useCallback((id: string | null): void => {
+    activeIdRef.current = id
+    setActiveId(id)
+  }, [])
+
+  const persist = useCallback(
+    async (patch: Partial<AppConfig>): Promise<void> => {
+      const next = await api.updateConfig(patch)
+      setConfig(next)
+    },
+    [setConfig]
+  )
+
+  const updateSession = useCallback(
+    (id: string, updater: (session: Session) => Session): Session[] => {
+      const next = sessionsRef.current.map((session) =>
+        session.id === id ? updater(session) : session
+      )
+      commit(next)
+      return next
+    },
+    [commit]
+  )
+
+  useEffect(() => {
+    return api.onChatEvent((id, event) => {
+      if (id !== activeRequest.current) return
+      const sessionId = requestSessionId.current
+      if (!sessionId) return
+
+      if (event.type === 'tool_start') {
+        const call = event.call
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({
+            ...message,
+            tools: [
+              ...message.tools,
+              {
+                id: call.id,
+                name: call.name,
+                args: JSON.stringify(call.arguments),
+                status: 'running'
+              }
+            ]
+          }))
+        )
+      } else if (event.type === 'tool_end') {
+        const call = event.call
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({
+            ...message,
+            tools: message.tools.map((tool) =>
+              tool.id === call.id
+                ? { ...tool, status: event.ok ? 'done' : 'failed', output: event.output }
+                : tool
+            )
+          }))
+        )
+      } else if (event.type === 'assistant') {
+        const content = event.content
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({ ...message, content }))
+        )
+      } else if (event.type === 'error') {
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({
+            ...message,
+            content: message.content || `⚠️ ${event.message}`
+          }))
+        )
+      } else if (event.type === 'done') {
+        const next = updateSession(sessionId, (session) => ({
+          ...session,
+          status: 'idle',
+          updatedAt: Date.now()
+        }))
+        void persist({ sessions: next, activeSessionId: activeIdRef.current })
+        setStreaming(false)
+        activeRequest.current = null
+        requestSessionId.current = null
+      }
+    })
+  }, [updateSession, persist])
+
+  const send = useCallback(
+    async (text: string): Promise<void> => {
+      const trimmed = text.trim()
+      if (!trimmed || streaming) return
+
+      let session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
+      if (!session) {
+        session = {
+          id: nextId('s'),
+          title: trimmed.slice(0, 60),
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          status: 'idle',
+          messages: []
+        }
+        commit([session, ...sessionsRef.current])
+        activate(session.id)
+      }
+
+      const history: ChatMessage[] = session.messages
+        .filter((message) => message.content.trim().length > 0)
+        .map((message) => ({ role: message.role, content: message.content }))
+      history.push({ role: 'user', content: trimmed })
+
+      const userMessage: SessionMessage = {
+        id: nextId('u'),
+        role: 'user',
+        content: trimmed,
+        tools: []
+      }
+      const assistantMessage: SessionMessage = {
+        id: nextId('a'),
+        role: 'assistant',
+        content: '',
+        tools: []
+      }
+      const nextSession: Session = {
+        ...session,
+        title: session.messages.length === 0 ? trimmed.slice(0, 60) : session.title,
+        status: 'running',
+        updatedAt: Date.now(),
+        messages: [...session.messages, userMessage, assistantMessage]
+      }
+      const next = sessionsRef.current.map((item) =>
+        item.id === nextSession.id ? nextSession : item
+      )
+      commit(next)
+      activate(nextSession.id)
+      void persist({ sessions: next, activeSessionId: nextSession.id })
+
+      const requestId = nextId('req')
+      activeRequest.current = requestId
+      requestSessionId.current = nextSession.id
+      setStreaming(true)
+      try {
+        await api.sendChat(requestId, history)
+      } catch (error) {
+        const failed = updateSession(nextSession.id, (item) =>
+          withLastAssistant({ ...item, status: 'idle' }, (message) => ({
+            ...message,
+            content: `⚠️ ${error instanceof Error ? error.message : String(error)}`
+          }))
+        )
+        void persist({ sessions: failed, activeSessionId: activeIdRef.current })
+        setStreaming(false)
+        activeRequest.current = null
+        requestSessionId.current = null
+      }
+    },
+    [streaming, commit, activate, updateSession, persist]
+  )
+
+  const stop = useCallback((): void => {
+    if (activeRequest.current) api.abortChat(activeRequest.current)
+  }, [])
+
+  const selectSession = useCallback(
+    (id: string): void => {
+      if (id === activeIdRef.current) return
+      activate(id)
+      void persist({ activeSessionId: id })
+    },
+    [activate, persist]
+  )
+
+  const newTask = useCallback((): void => {
+    if (streaming) return
+    const session: Session = {
+      id: nextId('s'),
+      title: t('untitledTask'),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      status: 'idle',
+      messages: []
+    }
+    const next = [session, ...sessionsRef.current]
+    commit(next)
+    activate(session.id)
+    void persist({ sessions: next, activeSessionId: session.id })
+  }, [streaming, commit, activate, persist, t])
+
+  const deleteTask = useCallback(
+    (id: string): void => {
+      if (id === requestSessionId.current && activeRequest.current) {
+        api.abortChat(activeRequest.current)
+      }
+      const next = sessionsRef.current.filter((session) => session.id !== id)
+      commit(next)
+      let nextActive = activeIdRef.current
+      if (nextActive === id) nextActive = next[0]?.id ?? null
+      activate(nextActive)
+      void persist({ sessions: next, activeSessionId: nextActive })
+    },
+    [commit, activate, persist]
+  )
+
+  const models: ModelOption[] = config.providers.flatMap((provider) =>
+    provider.models.map((model) => ({
+      providerId: provider.id,
+      providerName: provider.name,
+      model
+    }))
+  )
+  const canSend = models.length > 0 && hasBridge
+
+  const selectModel = useCallback(
+    (providerId: string, model: string): void => {
+      void persist({
+        settings: { ...config.settings, activeProviderId: providerId, activeModel: model }
+      })
+    },
+    [config.settings, persist]
+  )
+
+  const saveSettings = useCallback(
+    (patch: Partial<AppConfig>): void => {
+      void persist(patch)
+      setSettingsOpen(false)
+    },
+    [persist]
+  )
+
+  const activeSession = sessions.find((session) => session.id === activeId) ?? null
+  const messages = activeSession?.messages ?? []
+  const title = activeSession?.title ?? t('untitledTask')
+
   return (
     <div className="rp-app">
-      <Sidebar />
+      <Sidebar
+        sessions={sessions}
+        activeSessionId={activeId}
+        todos={config.todos}
+        onSelect={selectSession}
+        onNewTask={newTask}
+        onDeleteTask={deleteTask}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
       <main className="rp-main">
-        <TopBar />
-        <Conversation />
-        <Composer />
+        <TopBar title={title} busy={streaming} />
+        <Conversation
+          messages={messages}
+          streaming={streaming}
+          model={config.settings.activeModel}
+        />
+        <Composer
+          streaming={streaming}
+          canSend={canSend}
+          models={models}
+          activeProviderId={config.settings.activeProviderId}
+          activeModel={config.settings.activeModel}
+          onSend={send}
+          onStop={stop}
+          onSelectModel={selectModel}
+        />
       </main>
+      {settingsOpen && (
+        <SettingsModal
+          config={config}
+          onClose={() => setSettingsOpen(false)}
+          onSave={saveSettings}
+        />
+      )}
     </div>
+  )
+}
+
+function RpWorkbench(): React.JSX.Element {
+  const [config, setConfig] = useState<AppConfig | null>(null)
+
+  useEffect(() => {
+    void api.getConfig().then(setConfig)
+  }, [])
+
+  if (!config) return <div className="rp-loading">…</div>
+
+  return (
+    <I18nProvider locale={config.settings.locale}>
+      <Workbench config={config} setConfig={setConfig} />
+    </I18nProvider>
   )
 }
 

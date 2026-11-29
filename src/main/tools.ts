@@ -1,0 +1,167 @@
+import { exec } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, resolve } from 'node:path'
+import { promisify } from 'node:util'
+import type { ToolCall, Todo, TodoStatus } from '../shared/types'
+import { getConfig, updateConfig } from './config-store'
+
+const execAsync = promisify(exec)
+const MAX_OUTPUT = 20000
+
+interface ToolResult {
+  ok: boolean
+  output: string
+}
+
+function str(args: Record<string, unknown>, key: string): string | undefined {
+  const value = args[key]
+  return typeof value === 'string' ? value : undefined
+}
+
+function num(args: Record<string, unknown>, key: string): number | undefined {
+  const value = args[key]
+  return typeof value === 'number' ? value : undefined
+}
+
+function clamp(text: string): string {
+  if (text.length <= MAX_OUTPUT) return text
+  return `${text.slice(0, MAX_OUTPUT)}\n… (${text.length - MAX_OUTPUT} characters truncated)`
+}
+
+function resolvePath(path: string): string {
+  return isAbsolute(path) ? path : resolve(process.cwd(), path)
+}
+
+function fail(message: string): ToolResult {
+  return { ok: false, output: message }
+}
+
+async function readTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const path = str(args, 'path')
+  if (!path) return fail('Missing required argument: path')
+  const raw = await readFile(resolvePath(path), 'utf8')
+  const offset = Math.max(1, num(args, 'offset') ?? 1)
+  const limit = num(args, 'limit')
+  let text = raw
+  if (offset > 1 || limit !== undefined) {
+    const lines = raw.split('\n')
+    const end = limit !== undefined ? offset - 1 + limit : lines.length
+    text = lines.slice(offset - 1, end).join('\n')
+  }
+  return { ok: true, output: clamp(text) }
+}
+
+async function writeTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const path = str(args, 'path')
+  const content = str(args, 'content')
+  if (!path) return fail('Missing required argument: path')
+  if (content === undefined) return fail('Missing required argument: content')
+  const target = resolvePath(path)
+  await mkdir(dirname(target), { recursive: true })
+  await writeFile(target, content, 'utf8')
+  return { ok: true, output: `Wrote ${content.length} characters to ${path}` }
+}
+
+async function editTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const path = str(args, 'path')
+  const oldText = str(args, 'oldText')
+  const newText = str(args, 'newText')
+  if (!path) return fail('Missing required argument: path')
+  if (oldText === undefined) return fail('Missing required argument: oldText')
+  if (newText === undefined) return fail('Missing required argument: newText')
+  const target = resolvePath(path)
+  const source = await readFile(target, 'utf8')
+  if (!source.includes(oldText)) return fail(`oldText not found in ${path}`)
+  const replaced =
+    args.replaceAll === true
+      ? source.split(oldText).join(newText)
+      : source.replace(oldText, newText)
+  await writeFile(target, replaced, 'utf8')
+  return { ok: true, output: `Edited ${path}` }
+}
+
+async function runTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const command = str(args, 'command')
+  if (!command) return fail('Missing required argument: command')
+  const cwd = str(args, 'cwd') ? resolvePath(str(args, 'cwd') as string) : process.cwd()
+  const timeout = num(args, 'timeoutMs') ?? 60000
+  try {
+    const { stdout, stderr } = await execAsync(command, {
+      cwd,
+      timeout,
+      maxBuffer: 10 * 1024 * 1024,
+      windowsHide: true
+    })
+    const combined = [stdout, stderr].filter(Boolean).join('\n').trim()
+    return { ok: true, output: clamp(combined || '(no output)') }
+  } catch (error) {
+    const err = error as { stdout?: string; stderr?: string; message?: string }
+    const combined = [err.stdout, err.stderr, err.message].filter(Boolean).join('\n').trim()
+    return { ok: false, output: clamp(combined || 'Command failed') }
+  }
+}
+
+async function todoCreateTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const content = str(args, 'content')
+  if (!content) return fail('Missing required argument: content')
+  const todo: Todo = { id: randomUUID(), content, status: 'pending' }
+  updateConfig({ todos: [...getConfig().todos, todo] })
+  return { ok: true, output: JSON.stringify(todo) }
+}
+
+async function todoListTool(): Promise<ToolResult> {
+  return { ok: true, output: JSON.stringify(getConfig().todos, null, 2) }
+}
+
+async function todoEditTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const id = str(args, 'id')
+  if (!id) return fail('Missing required argument: id')
+  const content = str(args, 'content')
+  const status = str(args, 'status') as TodoStatus | undefined
+  const todos = getConfig().todos
+  const index = todos.findIndex((todo) => todo.id === id)
+  if (index === -1) return fail(`Todo not found: ${id}`)
+  const updated: Todo = {
+    ...todos[index],
+    content: content ?? todos[index].content,
+    status: status ?? todos[index].status
+  }
+  updateConfig({ todos: todos.map((todo, position) => (position === index ? updated : todo)) })
+  return { ok: true, output: JSON.stringify(updated) }
+}
+
+async function webFetchTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const url = str(args, 'url')
+  if (!url) return fail('Missing required argument: url')
+  const response = await fetch(url)
+  const text = await response.text()
+  return { ok: response.ok, output: clamp(text) }
+}
+
+export async function executeTool(call: ToolCall): Promise<ToolResult> {
+  try {
+    switch (call.name) {
+      case 'read':
+        return await readTool(call.arguments)
+      case 'write':
+        return await writeTool(call.arguments)
+      case 'edit':
+        return await editTool(call.arguments)
+      case 'run':
+        return await runTool(call.arguments)
+      case 'todoCreate':
+        return await todoCreateTool(call.arguments)
+      case 'todoList':
+        return await todoListTool()
+      case 'todoEdit':
+        return await todoEditTool(call.arguments)
+      case 'webFetch':
+        return await webFetchTool(call.arguments)
+      default:
+        return fail(`Unknown tool: ${call.name}`)
+    }
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error))
+  }
+}

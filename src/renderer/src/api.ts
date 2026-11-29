@@ -1,0 +1,25 @@
+import { DEFAULT_CONFIG } from '../../shared/config'
+import type { AgentEvent, AppConfig, ChatMessage } from '../../shared/types'
+
+type Bridge = Window['api']
+
+const bridge: Bridge | undefined =
+  typeof window !== 'undefined' ? (window as unknown as { api?: Bridge }).api : undefined
+
+export const hasBridge = Boolean(bridge)
+
+export const api = {
+  getConfig: (): Promise<AppConfig> =>
+    bridge ? bridge.getConfig() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
+  updateConfig: (patch: Partial<AppConfig>): Promise<AppConfig> =>
+    bridge ? bridge.updateConfig(patch) : Promise.resolve(DEFAULT_CONFIG),
+  sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {
+    if (!bridge) return Promise.reject(new Error('preview'))
+    return bridge.sendChat(id, messages)
+  },
+  abortChat: (id: string): void => {
+    bridge?.abortChat(id)
+  },
+  onChatEvent: (callback: (id: string, event: AgentEvent) => void): (() => void) =>
+    bridge ? bridge.onChatEvent(callback) : () => undefined
+}

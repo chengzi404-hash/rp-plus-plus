@@ -1,12 +1,26 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { AgentEvent, AppConfig, ChatMessage } from '../shared/types'
 
-// Custom APIs for renderer
-const api = {}
+const api = {
+  getConfig: (): Promise<AppConfig> => ipcRenderer.invoke('config:get'),
+  updateConfig: (patch: Partial<AppConfig>): Promise<AppConfig> =>
+    ipcRenderer.invoke('config:update', patch),
+  sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
+    ipcRenderer.invoke('chat:send', id, messages),
+  abortChat: (id: string): void => ipcRenderer.send('chat:abort', id),
+  onChatEvent: (callback: (id: string, event: AgentEvent) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, id: string, payload: AgentEvent): void =>
+      callback(id, payload)
+    ipcRenderer.on('chat:event', listener)
+    return () => {
+      ipcRenderer.removeListener('chat:event', listener)
+    }
+  }
+}
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
+export type RpApi = typeof api
+
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
