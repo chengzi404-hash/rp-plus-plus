@@ -38,11 +38,13 @@ function makeProvider(kind: ProviderKind): Provider {
 function SettingsModal({
   config,
   onClose,
-  onSave
+  onSave,
+  onClearSessions
 }: {
   config: AppConfig
   onClose: () => void
   onSave: (patch: Partial<AppConfig>) => void
+  onClearSessions: () => void
 }): React.JSX.Element {
   const { t } = useI18n()
   const [providers, setProviders] = useState<Provider[]>(() =>
@@ -306,6 +308,14 @@ function SettingsModal({
                 <option value="en">{t('languageEn')}</option>
               </select>
             </label>
+          </section>
+
+          <section className="cx-section">
+            <h3>{t('sessionCacheTitle')}</h3>
+            <p className="cx-muted">{t('sessionCacheDesc')}</p>
+            <button type="button" className="cx-btn cx-btn-danger" onClick={onClearSessions}>
+              {t('sessionCacheClear')}
+            </button>
           </section>
         </div>
 

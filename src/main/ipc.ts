@@ -2,6 +2,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { AgentEvent, AppConfig, ChatMessage } from '../shared/types'
 import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
+import { clearSessions } from './session-store'
 
 export function registerIpc(): void {
   ipcMain.handle('config:get', () => getConfig())
@@ -19,6 +20,12 @@ export function registerIpc(): void {
       : await dialog.showOpenDialog(options)
     if (result.canceled || result.filePaths.length === 0) return getConfig()
     return updateConfig({ workspace: result.filePaths[0] })
+  })
+
+  ipcMain.handle('sessions:clear', () => {
+    const config = getConfig()
+    clearSessions(config.workspace)
+    return updateConfig({ sessions: [], activeSessionId: null })
   })
 
   ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {

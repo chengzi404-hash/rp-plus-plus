@@ -7,6 +7,7 @@ const api = {
   updateConfig: (patch: Partial<AppConfig>): Promise<AppConfig> =>
     ipcRenderer.invoke('config:update', patch),
   pickWorkspace: (): Promise<AppConfig> => ipcRenderer.invoke('workspace:pick'),
+  clearSessions: (): Promise<AppConfig> => ipcRenderer.invoke('sessions:clear'),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),
   abortChat: (id: string): void => ipcRenderer.send('chat:abort', id),

@@ -321,7 +321,17 @@ function Workbench({
   const pickWorkspace = useCallback(async (): Promise<void> => {
     const next = await api.pickWorkspace()
     setConfig(next)
-  }, [setConfig])
+    const nextSessions = next.sessions ?? []
+    commit(nextSessions)
+    activate(next.activeSessionId ?? nextSessions[0]?.id ?? null)
+  }, [setConfig, commit, activate])
+
+  const clearSessionCache = useCallback(async (): Promise<void> => {
+    const next = await api.clearSessions()
+    setConfig(next)
+    commit([])
+    activate(null)
+  }, [setConfig, commit, activate])
 
   const activeSession = sessions.find((session) => session.id === activeId) ?? null
   const messages = activeSession?.messages ?? []
@@ -376,6 +386,9 @@ function Workbench({
           config={config}
           onClose={() => setSettingsOpen(false)}
           onSave={saveSettings}
+          onClearSessions={() => {
+            void clearSessionCache()
+          }}
         />
       )}
     </div>

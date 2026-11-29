@@ -5,6 +5,7 @@ export interface RpApi {
   getConfig(): Promise<AppConfig>
   updateConfig(patch: Partial<AppConfig>): Promise<AppConfig>
   pickWorkspace(): Promise<AppConfig>
+  clearSessions(): Promise<AppConfig>
   sendChat(id: string, messages: ChatMessage[]): Promise<void>
   abortChat(id: string): void
   respondApproval(requestId: string, allow: boolean): void
