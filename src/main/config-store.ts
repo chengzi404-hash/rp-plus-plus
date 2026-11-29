@@ -8,6 +8,10 @@ import { readSessions, writeSessions } from './session-store'
 let cache: AppConfig | null = null
 
 function configPath(): string {
+  return join(process.cwd(), 'settings.json')
+}
+
+function legacyConfigPath(): string {
   return join(app.getPath('userData'), 'rp-config.json')
 }
 
@@ -43,19 +47,28 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
 export function getConfig(): AppConfig {
   if (cache) return cache
   const file = configPath()
+  const legacyFile = legacyConfigPath()
   try {
+    let loaded: Partial<AppConfig> | null = null
+    let fromLegacy = false
     if (existsSync(file)) {
-      const loaded = JSON.parse(readFileSync(file, 'utf8')) as Partial<AppConfig>
-      const { config, migrate } = buildConfig(loaded)
-      cache = config
-      if (migrate) {
-        writeSessions(config.workspace, config.sessions)
-        saveConfig(config)
-      } else if (Array.isArray(loaded.sessions) && loaded.sessions.length > 0) {
-        saveConfig(config)
-      }
-    } else {
+      loaded = JSON.parse(readFileSync(file, 'utf8')) as Partial<AppConfig>
+    } else if (existsSync(legacyFile)) {
+      loaded = JSON.parse(readFileSync(legacyFile, 'utf8')) as Partial<AppConfig>
+      fromLegacy = true
+    }
+
+    if (!loaded) {
       cache = structuredClone(DEFAULT_CONFIG)
+      return cache
+    }
+
+    const { config, migrate } = buildConfig(loaded)
+    cache = config
+    const hasLegacySessions = Array.isArray(loaded.sessions) && loaded.sessions.length > 0
+    if (migrate || fromLegacy || hasLegacySessions) {
+      if (migrate) writeSessions(config.workspace, config.sessions)
+      saveConfig(config)
     }
   } catch {
     cache = structuredClone(DEFAULT_CONFIG)
