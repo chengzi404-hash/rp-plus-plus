@@ -111,15 +111,22 @@ function Workbench({
         )
       } else if (event.type === 'tool_end') {
         const call = event.call
+        const diff = event.diff
         updateSession(sessionId, (session) =>
-          withLastAssistant(session, (message) => ({
-            ...message,
-            tools: message.tools.map((tool) =>
+          withLastAssistant(session, (message) => {
+            const tools = message.tools.map((tool) =>
               tool.id === call.id
-                ? { ...tool, status: event.ok ? 'done' : 'failed', output: event.output }
+                ? {
+                    ...tool,
+                    status: event.ok ? ('done' as const) : ('failed' as const),
+                    output: event.output
+                  }
                 : tool
             )
-          }))
+            if (!diff) return { ...message, tools }
+            const diffs = (message.diffs ?? []).filter((item) => item.path !== diff.path)
+            return { ...message, tools, diffs: [...diffs, diff] }
+          })
         )
       } else if (event.type === 'approval_request') {
         setApproval({ requestId: event.requestId, call: event.call })
@@ -185,7 +192,8 @@ function Workbench({
         id: nextId('a'),
         role: 'assistant',
         content: '',
-        tools: []
+        tools: [],
+        diffs: []
       }
       const nextSession: Session = {
         ...session,

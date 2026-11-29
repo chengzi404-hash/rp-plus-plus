@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import type { ToolCall, Todo, TodoStatus } from '../shared/types'
+import type { FileDiff, ToolCall, Todo, TodoStatus } from '../shared/types'
 import { getConfig, updateConfig } from './config-store'
+import { computeFileDiff } from './diff'
 
 const execAsync = promisify(exec)
 const MAX_OUTPUT = 20000
@@ -12,6 +13,7 @@ const MAX_OUTPUT = 20000
 interface ToolResult {
   ok: boolean
   output: string
+  diff?: FileDiff
 }
 
 function str(args: Record<string, unknown>, key: string): string | undefined {
@@ -63,9 +65,20 @@ async function writeTool(args: Record<string, unknown>): Promise<ToolResult> {
   if (!path) return fail('Missing required argument: path')
   if (content === undefined) return fail('Missing required argument: content')
   const target = resolvePath(path)
+  let before: string | null
+  try {
+    before = await readFile(target, 'utf8')
+  } catch {
+    before = null
+  }
   await mkdir(dirname(target), { recursive: true })
   await writeFile(target, content, 'utf8')
-  return { ok: true, output: `Wrote ${content.length} characters to ${path}` }
+  const diff = computeFileDiff(path, before, content)
+  return {
+    ok: true,
+    output: `Wrote ${content.length} characters to ${path}`,
+    ...(diff.additions + diff.deletions > 0 ? { diff } : {})
+  }
 }
 
 async function editTool(args: Record<string, unknown>): Promise<ToolResult> {
@@ -83,7 +96,12 @@ async function editTool(args: Record<string, unknown>): Promise<ToolResult> {
       ? source.split(oldText).join(newText)
       : source.replace(oldText, newText)
   await writeFile(target, replaced, 'utf8')
-  return { ok: true, output: `Edited ${path}` }
+  const diff = computeFileDiff(path, source, replaced)
+  return {
+    ok: true,
+    output: `Edited ${path}`,
+    ...(diff.additions + diff.deletions > 0 ? { diff } : {})
+  }
 }
 
 async function runTool(args: Record<string, unknown>): Promise<ToolResult> {

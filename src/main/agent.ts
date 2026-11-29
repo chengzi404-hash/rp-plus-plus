@@ -106,8 +106,16 @@ export async function runAgent(
           emit({ type: 'tool_start', call })
           const verdict = await gate(call, config, emit, controller.signal)
           const outcome =
-            verdict === true ? await executeTool(call) : { ok: false, output: verdict }
-          emit({ type: 'tool_end', call, ok: outcome.ok, output: outcome.output })
+            verdict === true
+              ? await executeTool(call)
+              : { ok: false, output: verdict, diff: undefined }
+          emit({
+            type: 'tool_end',
+            call,
+            ok: outcome.ok,
+            output: outcome.output,
+            diff: outcome.diff
+          })
           history.push({
             role: 'tool',
             toolCallId: call.id,

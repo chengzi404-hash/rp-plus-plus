@@ -1180,3 +1180,150 @@
   flex: 0 0 auto;
   color: var(--cx-green);
 }
+
+.cx-ediff {
+  overflow: hidden;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 10px;
+  background: var(--cx-panel);
+}
+
+.cx-ediff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--cx-border-soft);
+  font-size: 12.5px;
+}
+
+.cx-ediff-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--cx-text-2);
+}
+
+.cx-ediff-stat {
+  display: flex;
+  gap: 8px;
+  font-family: var(--cx-mono);
+  font-size: 11.5px;
+}
+
+.cx-ediff-files {
+  display: flex;
+  flex-direction: column;
+}
+
+.cx-ediff-file {
+  border-top: 1px solid var(--cx-border-soft);
+}
+
+.cx-ediff-file:first-child {
+  border-top: none;
+}
+
+.cx-ediff-file-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  color: var(--cx-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-ediff-file-head:hover {
+  background: var(--cx-hover);
+}
+
+.cx-ediff-file-head .cx-file-path {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--cx-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-ediff-chevron {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+  transition: transform 0.12s ease;
+}
+
+.cx-ediff-file.is-open .cx-ediff-chevron {
+  transform: rotate(180deg);
+}
+
+.cx-ediff-body {
+  max-height: 360px;
+  overflow: auto;
+  border-top: 1px solid var(--cx-border-soft);
+  background: var(--cx-bg);
+}
+
+.cx-ediff-hunk + .cx-ediff-hunk {
+  border-top: 1px dashed var(--cx-border-soft);
+}
+
+.cx-ediff-hunk-head {
+  padding: 5px 12px;
+  background: var(--cx-panel-2);
+  color: var(--cx-text-3);
+  font-family: var(--cx-mono);
+  font-size: 10.5px;
+}
+
+.cx-ediff-line {
+  display: grid;
+  grid-template-columns: 44px 44px 18px 1fr;
+  align-items: start;
+  font-family: var(--cx-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.cx-ediff-line .cx-ln {
+  padding: 0 8px;
+  color: var(--cx-text-3);
+  text-align: right;
+  user-select: none;
+}
+
+.cx-ediff-line .cx-sign {
+  color: var(--cx-text-3);
+  text-align: center;
+  user-select: none;
+}
+
+.cx-ediff-line .cx-txt {
+  padding-right: 12px;
+  color: var(--cx-text);
+}
+
+.cx-ediff-line--add {
+  background: rgba(26, 127, 55, 0.08);
+}
+
+.cx-ediff-line--add .cx-sign,
+.cx-ediff-line--add .cx-txt {
+  color: var(--cx-green);
+}
+
+.cx-ediff-line--del {
+  background: rgba(207, 34, 46, 0.07);
+}
+
+.cx-ediff-line--del .cx-sign,
+.cx-ediff-line--del .cx-txt {
+  color: var(--cx-red);
+}

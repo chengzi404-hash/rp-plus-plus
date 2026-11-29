@@ -1,4 +1,5 @@
 import { CheckIcon, SparkIcon } from './icons'
+import DiffView from './DiffView'
 import Markdown from './Markdown'
 import { useI18n } from '../../i18n'
 import type { ToolRun, UIMessage } from './types'
@@ -89,6 +90,7 @@ function Conversation({
               </div>
               <div className="cx-assistant-body">
                 {message.content && <Markdown content={message.content} />}
+                {message.diffs && message.diffs.length > 0 && <DiffView diffs={message.diffs} />}
                 {message.tools.length > 0 && <ToolCard tools={message.tools} />}
                 {streaming && message.content === '' && message.tools.length === 0 && (
                   <div className="cx-thinking">

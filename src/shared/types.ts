@@ -44,11 +44,36 @@ export interface ToolRun {
   output?: string
 }
 
+export type DiffLineType = 'ctx' | 'add' | 'del'
+
+export interface DiffLine {
+  type: DiffLineType
+  text: string
+  left?: number
+  right?: number
+}
+
+export interface DiffHunk {
+  header: string
+  lines: DiffLine[]
+}
+
+export type FileChangeStatus = 'A' | 'M' | 'D'
+
+export interface FileDiff {
+  path: string
+  status: FileChangeStatus
+  additions: number
+  deletions: number
+  hunks: DiffHunk[]
+}
+
 export interface SessionMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   tools: ToolRun[]
+  diffs?: FileDiff[]
 }
 
 export type SessionStatus = 'idle' | 'running'
@@ -118,7 +143,7 @@ export interface ProviderResult {
 export type AgentEvent =
   | { type: 'assistant'; content: string }
   | { type: 'tool_start'; call: ToolCall }
-  | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string }
+  | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }
   | { type: 'error'; message: string }
   | { type: 'done' }
