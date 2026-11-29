@@ -1,26 +1,87 @@
-import { CheckIcon, SparkIcon } from './icons'
+import { useState } from 'react'
+import { CheckIcon, ChevronDownIcon, SparkIcon } from './icons'
 import DiffView from './DiffView'
 import Markdown from './Markdown'
 import { useI18n } from '../../i18n'
 import type { ToolRun, UIMessage } from './types'
 
-function ToolCard({ tools }: { tools: ToolRun[] }): React.JSX.Element {
+function parseArgs(raw: string): Record<string, unknown> {
+  try {
+    const value = JSON.parse(raw) as unknown
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function toolSummary(tool: ToolRun, t: (key: string) => string): string {
+  const args = parseArgs(tool.args)
+  const valueOf = (key: string): string => {
+    const value = args[key]
+    return typeof value === 'string' ? value : ''
+  }
+  const fill = (key: string, value: string): string => t(key).replace('{value}', value)
+
+  switch (tool.name) {
+    case 'read': {
+      const path = valueOf('path')
+      return path ? fill('toolLine.read', path) : t('tool.read')
+    }
+    case 'write': {
+      const path = valueOf('path')
+      return path ? fill('toolLine.write', path) : t('tool.write')
+    }
+    case 'edit': {
+      const path = valueOf('path')
+      return path ? fill('toolLine.edit', path) : t('tool.edit')
+    }
+    case 'run': {
+      const command = valueOf('command')
+      return command ? fill('toolLine.run', command) : t('tool.run')
+    }
+    case 'todoCreate': {
+      const content = valueOf('content')
+      return content ? fill('toolLine.todoCreate', content) : t('tool.todoCreate')
+    }
+    case 'todoList':
+      return t('toolLine.todoList')
+    case 'todoEdit': {
+      const id = valueOf('id')
+      return id ? fill('toolLine.todoEdit', id) : t('tool.todoEdit')
+    }
+    case 'webFetch': {
+      const url = valueOf('url')
+      return url ? fill('toolLine.webFetch', url) : t('tool.webFetch')
+    }
+    default:
+      return tool.name
+  }
+}
+
+function ToolList({ tools }: { tools: ToolRun[] }): React.JSX.Element {
   const { t } = useI18n()
-  const finished = tools.filter((tool) => tool.status !== 'running').length
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+
+  const toggle = (id: string): void => {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
   return (
-    <div className="cx-tool-card">
-      <div className="cx-tool-card-head">
-        <SparkIcon size={13} />
-        <span>{t('activityTitle')}</span>
-        <span className="cx-tool-card-count">
-          {finished}/{tools.length}
-        </span>
-      </div>
-      <ul className="cx-tool-list">
-        {tools.map((tool) => (
-          <li key={tool.id} className={`cx-tool cx-tool--${tool.status}`}>
-            <div className="cx-tool-head">
-              <span className="cx-tool-icon">
+    <ul className="cx-tool-lines">
+      {tools.map((tool) => {
+        const open = Boolean(expanded[tool.id])
+        return (
+          <li
+            key={tool.id}
+            className={`cx-tool-line cx-tool-line--${tool.status}${open ? ' is-open' : ''}`}
+          >
+            <button
+              type="button"
+              className="cx-tool-line-head"
+              aria-expanded={open}
+              onClick={() => toggle(tool.id)}
+            >
+              <span className="cx-tool-line-icon">
                 {tool.status === 'running' ? (
                   <span className="cx-spinner" />
                 ) : tool.status === 'done' ? (
@@ -29,21 +90,19 @@ function ToolCard({ tools }: { tools: ToolRun[] }): React.JSX.Element {
                   <span className="cx-tool-fail">×</span>
                 )}
               </span>
-              <span className="cx-tool-name">{t(`tool.${tool.name}`)}</span>
-              <span className="cx-tool-status">
-                {tool.status === 'running'
-                  ? t('toolRunning')
-                  : tool.status === 'done'
-                    ? t('toolDone')
-                    : t('toolFailed')}
-              </span>
-            </div>
-            <div className="cx-tool-args">{tool.args}</div>
-            {tool.output && <pre className="cx-tool-output">{tool.output.slice(0, 4000)}</pre>}
+              <span className="cx-tool-line-label">{toolSummary(tool, t)}</span>
+              <ChevronDownIcon size={13} className="cx-tool-line-chevron" />
+            </button>
+            {open && (
+              <div className="cx-tool-line-body">
+                <div className="cx-tool-line-args">{tool.args}</div>
+                {tool.output && <pre className="cx-tool-output">{tool.output.slice(0, 4000)}</pre>}
+              </div>
+            )}
           </li>
-        ))}
-      </ul>
-    </div>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -91,7 +150,7 @@ function Conversation({
               <div className="cx-assistant-body">
                 {message.content && <Markdown content={message.content} />}
                 {message.diffs && message.diffs.length > 0 && <DiffView diffs={message.diffs} />}
-                {message.tools.length > 0 && <ToolCard tools={message.tools} />}
+                {message.tools.length > 0 && <ToolList tools={message.tools} />}
                 {streaming && message.content === '' && message.tools.length === 0 && (
                   <div className="cx-thinking">
                     <span className="cx-spinner" />

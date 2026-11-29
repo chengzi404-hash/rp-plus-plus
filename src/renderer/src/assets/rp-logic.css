@@ -1327,3 +1327,83 @@
 .cx-ediff-line--del .cx-txt {
   color: var(--cx-red);
 }
+
+.cx-tool-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cx-tool-line {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.cx-tool-line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cx-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-tool-line-head:hover {
+  background: var(--cx-hover);
+}
+
+.cx-tool-line-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 14px;
+  color: var(--cx-green);
+}
+
+.cx-tool-line--running .cx-tool-line-icon {
+  color: var(--cx-text-3);
+}
+
+.cx-tool-line--failed .cx-tool-line-icon {
+  color: var(--cx-red);
+}
+
+.cx-tool-line-label {
+  flex: 1;
+  overflow: hidden;
+  color: var(--cx-text);
+  font-family: var(--cx-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-tool-line-chevron {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+  transition: transform 0.12s ease;
+}
+
+.cx-tool-line.is-open .cx-tool-line-chevron {
+  transform: rotate(180deg);
+}
+
+.cx-tool-line-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 6px 8px 28px;
+}
+
+.cx-tool-line-args {
+  font-family: var(--cx-mono);
+  font-size: 11px;
+  color: var(--cx-text-3);
+  word-break: break-all;
+}
