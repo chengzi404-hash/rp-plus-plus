@@ -1,6 +1,14 @@
 # rp-plus-plus
 
-An Electron application with React and TypeScript
+An Electron application with React and TypeScript.
+
+<div style="text-align: center">
+    <img src="https://img.shields.io/badge/JavaScript-yellow?logo=javascript&logoColor=black&style=for-the-badge">
+    <img src="https://img.shields.io/badge/Electron-black?logo=electron&logoColor=white&style=for-the-badge">
+    <img src="https://img.shields.io/badge/React.js-61DAFB?logo=react&logoColor=black&style=for-the-badge" alt="React.js">
+    <img src="https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white&style=for-the-badge" alt="GitHub">
+    
+</div>
 
 ## Recommended IDE Setup
 
