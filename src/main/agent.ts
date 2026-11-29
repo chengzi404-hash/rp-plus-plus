@@ -2,6 +2,7 @@ import { TOOL_DEFINITIONS } from '../shared/config'
 import type { AgentEvent, AppConfig, ChatMessage, ToolCall, ToolDefinition } from '../shared/types'
 import { getConfig } from './config-store'
 import { complete } from './providers'
+import { buildSystemPrompt } from './prompt'
 import { executeTool } from './tools'
 
 const MAX_TURNS = 12
@@ -86,7 +87,10 @@ export async function runAgent(
   const tools: ToolDefinition[] = TOOL_DEFINITIONS.filter((tool) =>
     config.settings.enabledTools.includes(tool.name)
   )
-  const history: ChatMessage[] = [...incoming]
+  const history: ChatMessage[] = [
+    { role: 'system', content: buildSystemPrompt(config) },
+    ...incoming.filter((message) => message.role !== 'system')
+  ]
   const controller = new AbortController()
   controllers.set(id, controller)
 
