@@ -37,35 +37,35 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     name: 'OpenAI',
     kind: 'openai',
     baseUrl: 'https://api.openai.com/v1',
-    models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'o3-mini']
+    models: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']
   },
   {
     id: 'openai-responses',
     name: 'OpenAI (Responses)',
     kind: 'responses',
     baseUrl: 'https://api.openai.com/v1',
-    models: ['gpt-4.1', 'gpt-4o', 'o3']
+    models: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']
   },
   {
     id: 'anthropic',
     name: 'Anthropic',
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
-    models: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-4-5']
+    models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
   },
   {
     id: 'deepseek',
     name: 'DeepSeek',
     kind: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
-    models: ['deepseek-chat', 'deepseek-reasoner']
+    models: ['deepseek-flash', 'deepseek-v4-pro']
   },
   {
     id: 'moonshot',
     name: 'Moonshot AI',
     kind: 'openai',
     baseUrl: 'https://api.moonshot.cn/v1',
-    models: ['moonshot-v1-8k', 'moonshot-v1-32k', 'moonshot-v1-128k']
+    models: ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed', 'kimi-k3']
   }
 ]
 
