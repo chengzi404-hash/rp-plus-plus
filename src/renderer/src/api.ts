@@ -1,5 +1,5 @@
 import { DEFAULT_CONFIG } from '../../shared/config'
-import type { AgentEvent, AppConfig, ChatMessage } from '../../shared/types'
+import type { AgentEvent, AppConfig, ChatMessage, SessionList } from '../../shared/types'
 
 type Bridge = Window['api']
 
@@ -15,6 +15,13 @@ export const api = {
     bridge ? bridge.updateConfig(patch) : Promise.resolve(DEFAULT_CONFIG),
   pickWorkspace: (): Promise<AppConfig> =>
     bridge ? bridge.pickWorkspace() : Promise.resolve(DEFAULT_CONFIG),
+  listSessions: (): Promise<SessionList> =>
+    bridge
+      ? bridge.listSessions()
+      : Promise.resolve({
+          sessions: structuredClone(DEFAULT_CONFIG.sessions ?? []),
+          activeSessionId: DEFAULT_CONFIG.activeSessionId ?? null
+        }),
   clearSessions: (): Promise<AppConfig> =>
     bridge ? bridge.clearSessions() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {

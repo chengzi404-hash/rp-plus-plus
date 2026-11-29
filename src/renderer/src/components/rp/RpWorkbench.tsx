@@ -321,9 +321,9 @@ function Workbench({
   const pickWorkspace = useCallback(async (): Promise<void> => {
     const next = await api.pickWorkspace()
     setConfig(next)
-    const nextSessions = next.sessions ?? []
-    commit(nextSessions)
-    activate(next.activeSessionId ?? nextSessions[0]?.id ?? null)
+    const list = await api.listSessions()
+    commit(list.sessions)
+    activate(list.activeSessionId)
   }, [setConfig, commit, activate])
 
   const clearSessionCache = useCallback(async (): Promise<void> => {

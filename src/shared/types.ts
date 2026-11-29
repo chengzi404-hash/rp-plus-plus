@@ -90,6 +90,11 @@ export interface Session {
   messages: SessionMessage[]
 }
 
+export interface SessionList {
+  sessions: Session[]
+  activeSessionId: string | null
+}
+
 export interface Settings {
   locale: Locale
   permission: PermissionLevel

@@ -1,8 +1,8 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
-import type { AgentEvent, AppConfig, ChatMessage } from '../shared/types'
+import type { AgentEvent, AppConfig, ChatMessage, SessionList } from '../shared/types'
 import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
-import { clearSessions } from './session-store'
+import { clearSessions, readSessions } from './session-store'
 
 export function registerIpc(): void {
   ipcMain.handle('config:get', () => getConfig())
@@ -20,6 +20,18 @@ export function registerIpc(): void {
       : await dialog.showOpenDialog(options)
     if (result.canceled || result.filePaths.length === 0) return getConfig()
     return updateConfig({ workspace: result.filePaths[0] })
+  })
+
+  ipcMain.handle('sessions:list', (): SessionList => {
+    const config = getConfig()
+    const sessions = readSessions(config.workspace).map((session) => ({
+      ...session,
+      status: 'idle' as const
+    }))
+    const activeSessionId = sessions.some((session) => session.id === config.activeSessionId)
+      ? config.activeSessionId
+      : (sessions[0]?.id ?? null)
+    return { sessions, activeSessionId }
   })
 
   ipcMain.handle('sessions:clear', () => {

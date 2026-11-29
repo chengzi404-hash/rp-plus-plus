@@ -762,7 +762,15 @@
   }
 }
 
+.cx-task-nav ul,
+.cx-todo-panel ul {
+  margin: 0;
+  padding: 0;
+}
+
 .cx-task-item {
+  width: 100%;
+  box-sizing: border-box;
   cursor: pointer;
 }
 

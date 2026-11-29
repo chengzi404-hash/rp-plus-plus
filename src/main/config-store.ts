@@ -101,7 +101,7 @@ export function updateConfig(patch: Partial<AppConfig>): AppConfig {
   if (patch.sessions) {
     sessions = patch.sessions
     writeSessions(workspace, sessions)
-  } else if (patch.workspace !== undefined && patch.workspace !== current.workspace) {
+  } else if (patch.workspace !== undefined) {
     sessions = normalizeSessions(readSessions(workspace))
     if (!sessions.some((session) => session.id === activeSessionId)) {
       activeSessionId = sessions[0]?.id ?? null
