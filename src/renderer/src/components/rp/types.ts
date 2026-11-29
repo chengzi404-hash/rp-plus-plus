@@ -23,3 +23,8 @@ export interface ModelOption {
   providerName: string
   model: string
 }
+
+export interface ComposerNotice {
+  text: string
+  error?: boolean
+}

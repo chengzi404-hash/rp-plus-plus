@@ -119,6 +119,12 @@ export interface GitSwitchResult {
   error?: string
 }
 
+export interface CompactResult {
+  ok: boolean
+  summary?: string
+  error?: string
+}
+
 export interface Settings {
   locale: Locale
   permission: PermissionLevel

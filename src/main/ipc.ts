@@ -5,6 +5,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CompactResult,
   OpenTarget,
   Session,
   SessionExportResult,
@@ -12,6 +13,7 @@ import type {
 } from '../shared/types'
 import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
+import { complete } from './providers'
 import { clearSessions, readSessions } from './session-store'
 import { listBranches, listWorkspaceFiles, readReferences, switchBranch } from './workspace'
 
@@ -35,6 +37,8 @@ function normalizeImportedSession(value: unknown): Session | null {
     messages: data.messages
   }
 }
+
+const COMPACT_PROMPT = `You compact a coding-agent conversation into a dense summary for future turns. Preserve the user's goals and constraints, decisions made, files changed (paths and what changed), commands run and their outcomes, errors, and remaining next steps. Use concise bullet points. Write in the same language as the conversation. Output only the summary.`
 
 export function registerIpc(): void {
   ipcMain.handle('config:get', () => getConfig())
@@ -156,6 +160,40 @@ export function registerIpc(): void {
 
   ipcMain.handle('git:switch', (_event, branch: string) =>
     switchBranch(getConfig().workspace, branch)
+  )
+
+  ipcMain.handle(
+    'session:compact',
+    async (_event, messages: ChatMessage[]): Promise<CompactResult> => {
+      const config = getConfig()
+      const provider = config.providers.find((item) => item.id === config.settings.activeProviderId)
+      const model = config.settings.activeModel
+      if (!provider || !model) {
+        return { ok: false, error: 'No provider or model selected.' }
+      }
+
+      const transcript = messages
+        .filter((message) => message.role !== 'system' && message.content.trim().length > 0)
+        .map((message) => `${message.role.toUpperCase()}: ${message.content}`)
+        .join('\n\n')
+        .slice(-120000)
+      if (!transcript) return { ok: true, summary: '' }
+
+      try {
+        const result = await complete({
+          provider,
+          model,
+          messages: [
+            { role: 'system', content: COMPACT_PROMPT },
+            { role: 'user', content: transcript }
+          ],
+          tools: []
+        })
+        return { ok: true, summary: result.content.trim() }
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : String(error) }
+      }
+    }
   )
 
   ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {

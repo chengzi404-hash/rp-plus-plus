@@ -15,7 +15,7 @@ import Conversation from './Conversation'
 import SettingsModal from './SettingsModal'
 import Sidebar from './Sidebar'
 import TopBar from './TopBar'
-import type { ApprovalRequest, ModelOption } from './types'
+import type { ApprovalRequest, ComposerNotice, ModelOption } from './types'
 
 let counter = 0
 const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${counter++}`
@@ -78,7 +78,8 @@ function Workbench({
   const [files, setFiles] = useState<string[]>([])
   const [branches, setBranches] = useState<string[]>([])
   const [branch, setBranch] = useState('')
-  const [branchNotice, setBranchNotice] = useState<string | null>(null)
+  const [compacting, setCompacting] = useState(false)
+  const [notice, setNotice] = useState<ComposerNotice | null>(null)
 
   const sessionsRef = useRef(sessions)
   const activeIdRef = useRef(activeId)
@@ -197,7 +198,7 @@ function Workbench({
 
   useEffect(() => {
     let alive = true
-    setBranchNotice(null)
+    setNotice(null)
     void api.listWorkspaceFiles().then((list) => {
       if (alive) setFiles(list)
     })
@@ -214,8 +215,9 @@ function Workbench({
   const send = useCallback(
     async (text: string): Promise<void> => {
       const trimmed = text.trim()
-      if (!trimmed || streaming) return
+      if (!trimmed || streaming || compacting) return
 
+      setNotice(null)
       const references = await api.readReferences(extractReferences(trimmed))
 
       setApproval(null)
@@ -286,7 +288,7 @@ function Workbench({
         requestSessionId.current = null
       }
     },
-    [streaming, commit, activate, updateSession, persist]
+    [streaming, compacting, commit, activate, updateSession, persist]
   )
 
   const respondApproval = useCallback((allow: boolean): void => {
@@ -409,14 +411,101 @@ function Workbench({
       if (!next || next === branch) return
       const result = await api.switchBranch(next)
       if (!result.ok) {
-        setBranchNotice(`${t('branchSwitchFailed')}: ${result.error ?? ''}`.trim())
+        setNotice({ text: `${t('branchSwitchFailed')}: ${result.error ?? ''}`.trim(), error: true })
         return
       }
       setBranch(result.current ?? next)
-      setBranchNotice(null)
+      setNotice(null)
       setFiles(await api.listWorkspaceFiles())
     },
     [branch, t]
+  )
+
+  const compactSession = useCallback(async (): Promise<void> => {
+    const session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
+    if (!session || session.messages.length === 0) {
+      setNotice({ text: t('compactEmpty') })
+      return
+    }
+    if (compacting || streaming) return
+    const history: ChatMessage[] = session.messages
+      .filter((message) => message.content.trim().length > 0)
+      .map((message) => ({ role: message.role, content: message.content }))
+
+    setCompacting(true)
+    setNotice({ text: t('compacting') })
+    try {
+      const result = await api.compactSession(history)
+      if (!result.ok) {
+        setNotice({ text: `${t('compactFailed')}: ${result.error ?? ''}`.trim(), error: true })
+        return
+      }
+      if (!result.summary) {
+        setNotice({ text: t('compactEmpty') })
+        return
+      }
+
+      const summary: SessionMessage = {
+        id: nextId('a'),
+        role: 'assistant',
+        content: `${t('compactSummaryTitle')}\n\n${result.summary}`,
+        tools: []
+      }
+      const nextSession: Session = {
+        ...session,
+        messages: [summary],
+        updatedAt: Date.now(),
+        status: 'idle'
+      }
+      const next = sessionsRef.current.map((item) =>
+        item.id === nextSession.id ? nextSession : item
+      )
+      commit(next)
+      void persist({ sessions: next, activeSessionId: activeIdRef.current })
+      setNotice({ text: t('compactDone') })
+    } finally {
+      setCompacting(false)
+    }
+  }, [compacting, streaming, commit, persist, t])
+
+  const clearSession = useCallback((): void => {
+    if (streaming) return
+    const session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
+    if (!session || session.messages.length === 0) return
+
+    const nextSession: Session = {
+      ...session,
+      messages: [],
+      updatedAt: Date.now(),
+      status: 'idle'
+    }
+    const next = sessionsRef.current.map((item) =>
+      item.id === nextSession.id ? nextSession : item
+    )
+    commit(next)
+    void persist({ sessions: next, activeSessionId: nextSession.id })
+    setNotice({ text: t('clearDone') })
+  }, [streaming, commit, persist, t])
+
+  const runCommand = useCallback(
+    (raw: string): void => {
+      if (compacting) return
+      const name = raw.trim().replace(/^\//, '').split(/\s+/)[0]?.toLowerCase() ?? ''
+      if (name === 'compact') {
+        void compactSession()
+        return
+      }
+      if (name === 'clear') {
+        clearSession()
+        return
+      }
+      if (name === 'new') {
+        newTask()
+        return
+      }
+      setNotice({ text: `${t('unknownCommand')}: /${name}`.trim(), error: true })
+    },
+    [compacting, compactSession, clearSession, newTask, t]
   )
 
   const activeSession = sessions.find((session) => session.id === activeId) ?? null
@@ -463,14 +552,14 @@ function Workbench({
         />
         <Composer
           streaming={streaming}
-          canSend={canSend}
+          canSend={canSend && !compacting}
           models={models}
           activeProviderId={config.settings.activeProviderId}
           activeModel={config.settings.activeModel}
           permission={config.settings.permission}
           branch={branch}
           branches={branches}
-          branchNotice={branchNotice}
+          notice={notice}
           files={files}
           onSend={send}
           onStop={stop}
@@ -478,6 +567,7 @@ function Workbench({
           onSelectBranch={(next) => {
             void selectBranch(next)
           }}
+          onCommand={runCommand}
           onSelectPermission={(permission) => {
             void persist({ settings: { ...config.settings, permission } })
           }}

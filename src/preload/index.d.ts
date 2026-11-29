@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CompactResult,
   FileReference,
   GitBranches,
   GitSwitchResult,
@@ -25,6 +26,7 @@ export interface RpApi {
   readReferences(paths: string[]): Promise<FileReference[]>
   listBranches(): Promise<GitBranches>
   switchBranch(branch: string): Promise<GitSwitchResult>
+  compactSession(messages: ChatMessage[]): Promise<CompactResult>
   clearSessions(): Promise<AppConfig>
   sendChat(id: string, messages: ChatMessage[]): Promise<void>
   abortChat(id: string): void

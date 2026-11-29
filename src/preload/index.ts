@@ -4,6 +4,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CompactResult,
   FileReference,
   GitBranches,
   GitSwitchResult,
@@ -31,6 +32,8 @@ const api = {
   listBranches: (): Promise<GitBranches> => ipcRenderer.invoke('git:branches'),
   switchBranch: (branch: string): Promise<GitSwitchResult> =>
     ipcRenderer.invoke('git:switch', branch),
+  compactSession: (messages: ChatMessage[]): Promise<CompactResult> =>
+    ipcRenderer.invoke('session:compact', messages),
   clearSessions: (): Promise<AppConfig> => ipcRenderer.invoke('sessions:clear'),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),

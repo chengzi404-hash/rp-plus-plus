@@ -3,10 +3,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBolt, faCircleQuestion, faForward, faLock } from '@fortawesome/free-solid-svg-icons'
 import { ArrowUpIcon, FileIcon, GitBranchIcon, PaperclipIcon, PlusIcon } from './icons'
 import Combobox from './Combobox'
+import { SLASH_COMMANDS } from './commands'
 import { useI18n } from '../../i18n'
 import { api } from '../../api'
 import type { PermissionLevel } from '../../../../shared/types'
-import type { ModelOption } from './types'
+import type { ComposerNotice, ModelOption } from './types'
 
 interface ComposerProps {
   streaming: boolean
@@ -17,13 +18,14 @@ interface ComposerProps {
   permission: PermissionLevel
   branch: string
   branches: string[]
-  branchNotice: string | null
+  notice: ComposerNotice | null
   files: string[]
   onSend: (text: string) => void
   onStop: () => void
   onSelectModel: (providerId: string, model: string) => void
   onSelectPermission: (permission: PermissionLevel) => void
   onSelectBranch: (branch: string) => void
+  onCommand: (raw: string) => void
 }
 
 interface MentionState {
@@ -38,6 +40,8 @@ function Composer(props: ComposerProps): React.JSX.Element {
   const [text, setText] = useState('')
   const [mention, setMention] = useState<MentionState | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
+  const [slash, setSlash] = useState<string | null>(null)
+  const [slashIndex, setSlashIndex] = useState(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const textRef = useRef('')
 
@@ -52,13 +56,27 @@ function Composer(props: ComposerProps): React.JSX.Element {
         .slice(0, MAX_SUGGESTIONS)
     : []
 
+  const slashSuggestions =
+    slash === null
+      ? []
+      : SLASH_COMMANDS.filter((command) => command.name.startsWith(slash.toLowerCase()))
+
   const updateText = (value: string): void => {
     textRef.current = value
     setText(value)
   }
 
-  const syncMention = (value: string, caret: number): void => {
+  const syncTriggers = (value: string, caret: number): void => {
     const before = value.slice(0, caret)
+    const slashMatch = /^\/([^\s/]*)$/.exec(before)
+    if (slashMatch) {
+      setSlash(slashMatch[1])
+      setSlashIndex(0)
+      setMention(null)
+      return
+    }
+    setSlash(null)
+
     const match = /(?:^|\s)@([^\s@]*)$/.exec(before)
     if (!match) {
       setMention(null)
@@ -81,7 +99,7 @@ function Composer(props: ComposerProps): React.JSX.Element {
     const next = `${before}${inserted}${after}`
     const caret = before.length + inserted.length
     updateText(next)
-    if (keepMention) syncMention(next, caret)
+    if (keepMention) syncTriggers(next, caret)
     requestAnimationFrame(() => {
       const target = textareaRef.current
       if (!target) return
@@ -119,6 +137,14 @@ function Composer(props: ComposerProps): React.JSX.Element {
     })
   }
 
+  const applyCommand = (name: string): void => {
+    updateText('')
+    setMention(null)
+    setSlash(null)
+    props.onCommand(`/${name}`)
+    requestAnimationFrame(() => textareaRef.current?.focus())
+  }
+
   const permissionOptions = [
     {
       value: 'read-only',
@@ -144,13 +170,46 @@ function Composer(props: ComposerProps): React.JSX.Element {
 
   const submit = (): void => {
     const value = textRef.current.trim()
-    if (!value || !props.canSend || props.streaming) return
+    if (!value || props.streaming) return
+    if (value.startsWith('/')) {
+      setMention(null)
+      setSlash(null)
+      updateText('')
+      props.onCommand(value)
+      return
+    }
+    if (!props.canSend) return
     setMention(null)
+    setSlash(null)
     props.onSend(value)
     updateText('')
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (slash !== null) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setSlash(null)
+        return
+      }
+      if (slashSuggestions.length > 0) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          setSlashIndex((index) => (index + 1) % slashSuggestions.length)
+          return
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          setSlashIndex((index) => (index - 1 + slashSuggestions.length) % slashSuggestions.length)
+          return
+        }
+        if (event.key === 'Enter' || event.key === 'Tab') {
+          event.preventDefault()
+          applyCommand((slashSuggestions[slashIndex] ?? slashSuggestions[0]).name)
+          return
+        }
+      }
+    }
     if (mention) {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -184,6 +243,32 @@ function Composer(props: ComposerProps): React.JSX.Element {
   return (
     <div className="cx-composer-wrap">
       <div className="cx-composer">
+        {slash !== null && (
+          <div
+            className="cx-mention"
+            role="listbox"
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {slashSuggestions.length === 0 ? (
+              <div className="cx-mention-empty">{t('noMatchingCommands')}</div>
+            ) : (
+              slashSuggestions.map((command, index) => (
+                <button
+                  key={command.name}
+                  type="button"
+                  role="option"
+                  aria-selected={index === slashIndex}
+                  className={`cx-mention-item${index === slashIndex ? ' is-active' : ''}`}
+                  onMouseEnter={() => setSlashIndex(index)}
+                  onClick={() => applyCommand(command.name)}
+                >
+                  <span className="cx-command-name">/{command.name}</span>
+                  <span className="cx-command-desc">{t(command.descriptionKey)}</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
         {mention && (
           <div
             className="cx-mention"
@@ -220,7 +305,7 @@ function Composer(props: ComposerProps): React.JSX.Element {
             onChange={(event) => {
               const value = event.target.value
               updateText(value)
-              syncMention(value, event.target.selectionStart ?? value.length)
+              syncTriggers(value, event.target.selectionStart ?? value.length)
             }}
             onKeyDown={onKeyDown}
           />
@@ -301,7 +386,9 @@ function Composer(props: ComposerProps): React.JSX.Element {
                 type="button"
                 className="cx-send"
                 onClick={submit}
-                disabled={!props.canSend || text.trim().length === 0}
+                disabled={
+                  text.trim().length === 0 || (!props.canSend && !text.trim().startsWith('/'))
+                }
                 aria-label={t('send')}
               >
                 <ArrowUpIcon size={16} />
@@ -310,8 +397,8 @@ function Composer(props: ComposerProps): React.JSX.Element {
           </div>
         </div>
       </div>
-      <div className={`cx-composer-hint${props.branchNotice ? ' is-error' : ''}`}>
-        {props.branchNotice ?? t('composerHint')}
+      <div className={`cx-composer-hint${props.notice?.error ? ' is-error' : ''}`}>
+        {props.notice?.text ?? t('composerHint')}
       </div>
     </div>
   )

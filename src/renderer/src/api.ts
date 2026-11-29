@@ -3,6 +3,7 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  CompactResult,
   FileReference,
   GitBranches,
   GitSwitchResult,
@@ -49,6 +50,8 @@ export const api = {
     bridge ? bridge.listBranches() : Promise.resolve({ current: '', branches: [] }),
   switchBranch: (branch: string): Promise<GitSwitchResult> =>
     bridge ? bridge.switchBranch(branch) : Promise.resolve({ ok: false, error: 'preview' }),
+  compactSession: (messages: ChatMessage[]): Promise<CompactResult> =>
+    bridge ? bridge.compactSession(messages) : Promise.resolve({ ok: false, error: 'preview' }),
   clearSessions: (): Promise<AppConfig> =>
     bridge ? bridge.clearSessions() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {

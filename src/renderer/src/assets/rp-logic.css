@@ -1026,6 +1026,22 @@
   font-size: 12px;
 }
 
+.cx-command-name {
+  flex: 0 0 auto;
+  color: var(--cx-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.cx-command-desc {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--cx-text-3);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .cx-composer-hint.is-error {
   color: #b42318;
 }
