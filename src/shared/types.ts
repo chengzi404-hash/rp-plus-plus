@@ -95,6 +95,13 @@ export interface SessionList {
   activeSessionId: string | null
 }
 
+export type OpenTarget = 'vscode' | 'jetbrains' | 'system'
+
+export interface SessionExportResult {
+  canceled: boolean
+  filePath?: string
+}
+
 export interface Settings {
   locale: Locale
   permission: PermissionLevel

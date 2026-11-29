@@ -88,12 +88,39 @@ export function CheckIcon({ size = 16, className }: IconProps): React.JSX.Elemen
   )
 }
 
-export function ShareIcon({ size = 16, className }: IconProps): React.JSX.Element {
+export function DownloadIcon({ size = 16, className }: IconProps): React.JSX.Element {
   return (
     <svg {...base(size, className)}>
-      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-      <polyline points="16 6 12 2 8 6" />
-      <line x1="12" y1="2" x2="12" y2="15" />
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  )
+}
+
+export function UploadIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  )
+}
+
+export function CodeIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <polyline points="16 18 22 12 16 6" />
+      <polyline points="8 6 2 12 8 18" />
+    </svg>
+  )
+}
+
+export function ChevronRightIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <path d="m9 18 6-6-6-6" />
     </svg>
   )
 }

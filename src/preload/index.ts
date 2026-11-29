@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { AgentEvent, AppConfig, ChatMessage, SessionList } from '../shared/types'
+import type {
+  AgentEvent,
+  AppConfig,
+  ChatMessage,
+  OpenTarget,
+  Session,
+  SessionExportResult,
+  SessionList
+} from '../shared/types'
 
 const api = {
   getConfig: (): Promise<AppConfig> => ipcRenderer.invoke('config:get'),
@@ -8,6 +16,11 @@ const api = {
     ipcRenderer.invoke('config:update', patch),
   pickWorkspace: (): Promise<AppConfig> => ipcRenderer.invoke('workspace:pick'),
   listSessions: (): Promise<SessionList> => ipcRenderer.invoke('sessions:list'),
+  exportSession: (session: Session): Promise<SessionExportResult> =>
+    ipcRenderer.invoke('session:export', session),
+  importSession: (): Promise<Session | null> => ipcRenderer.invoke('session:import'),
+  openWorkspace: (target: OpenTarget): Promise<boolean> =>
+    ipcRenderer.invoke('workspace:open', target),
   clearSessions: (): Promise<AppConfig> => ipcRenderer.invoke('sessions:clear'),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AppConfig, ChatMessage, Session, SessionMessage } from '../../../../shared/types'
+import type {
+  AppConfig,
+  ChatMessage,
+  OpenTarget,
+  Session,
+  SessionMessage
+} from '../../../../shared/types'
 import { api, hasBridge } from '../../api'
 import { I18nProvider, useI18n } from '../../i18n'
 import ApprovalBar from './ApprovalBar'
@@ -333,6 +339,28 @@ function Workbench({
     activate(null)
   }, [setConfig, commit, activate])
 
+  const exportSession = useCallback(async (): Promise<void> => {
+    const session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
+    if (!session) return
+    await api.exportSession(session)
+  }, [])
+
+  const importSession = useCallback(async (): Promise<void> => {
+    const imported = await api.importSession()
+    if (!imported) return
+    const session = sessionsRef.current.some((item) => item.id === imported.id)
+      ? { ...imported, id: nextId('s') }
+      : imported
+    const next = [session, ...sessionsRef.current]
+    commit(next)
+    activate(session.id)
+    void persist({ sessions: next, activeSessionId: session.id })
+  }, [commit, activate, persist])
+
+  const openWorkspace = useCallback((target: OpenTarget): void => {
+    void api.openWorkspace(target)
+  }, [])
+
   const activeSession = sessions.find((session) => session.id === activeId) ?? null
   const messages = activeSession?.messages ?? []
   const title = activeSession?.title ?? t('untitledTask')
@@ -354,7 +382,15 @@ function Workbench({
           title={title}
           busy={streaming}
           workspace={config.workspace}
+          canExport={Boolean(activeSession)}
           onPickWorkspace={pickWorkspace}
+          onExport={() => {
+            void exportSession()
+          }}
+          onImport={() => {
+            void importSession()
+          }}
+          onOpenWith={openWorkspace}
         />
         <Conversation
           messages={messages}

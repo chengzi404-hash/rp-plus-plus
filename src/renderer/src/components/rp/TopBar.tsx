@@ -1,5 +1,15 @@
-import { CheckIcon, GitBranchIcon, MoreIcon, ShareIcon } from './icons'
+import { useEffect, useRef, useState } from 'react'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CodeIcon,
+  DownloadIcon,
+  GitBranchIcon,
+  MoreIcon,
+  UploadIcon
+} from './icons'
 import { useI18n } from '../../i18n'
+import type { OpenTarget } from '../../../../shared/types'
 
 function workspaceLabel(workspace: string): string {
   const parts = workspace.split(/[\\/]/).filter(Boolean)
@@ -10,14 +20,56 @@ function TopBar({
   title,
   busy,
   workspace,
-  onPickWorkspace
+  canExport,
+  onPickWorkspace,
+  onExport,
+  onImport,
+  onOpenWith
 }: {
   title: string
   busy: boolean
   workspace: string
+  canExport: boolean
   onPickWorkspace: () => void
+  onExport: () => void
+  onImport: () => void
+  onOpenWith: (target: OpenTarget) => void
 }): React.JSX.Element {
   const { t } = useI18n()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [subOpen, setSubOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (): void => {
+      setMenuOpen(false)
+      setSubOpen(false)
+    }
+    const onPointerDown = (event: MouseEvent): void => {
+      if (!menuRef.current?.contains(event.target as Node)) close()
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
+
+  const closeMenu = (): void => {
+    setMenuOpen(false)
+    setSubOpen(false)
+  }
+
+  const pick = (target: OpenTarget): void => {
+    closeMenu()
+    onOpenWith(target)
+  }
+
   return (
     <header className="cx-topbar">
       <div className="cx-topbar-left">
@@ -44,13 +96,88 @@ function TopBar({
           {busy ? <span className="cx-spinner" /> : <CheckIcon size={13} />}
           {busy ? t('running') : t('completed')}
         </span>
-        <button type="button" className="cx-btn cx-btn-ghost">
-          <ShareIcon size={14} />
-          {t('share')}
+        <button
+          type="button"
+          className="cx-btn cx-btn-ghost"
+          onClick={onExport}
+          disabled={!canExport}
+        >
+          <DownloadIcon size={14} />
+          {t('exportSession')}
         </button>
-        <button type="button" className="cx-icon-btn" aria-label={t('more')}>
-          <MoreIcon size={16} />
-        </button>
+        <div className="cx-menu-anchor" ref={menuRef}>
+          <button
+            type="button"
+            className="cx-icon-btn"
+            aria-label={t('more')}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen((open) => !open)
+              setSubOpen(false)
+            }}
+          >
+            <MoreIcon size={16} />
+          </button>
+          {menuOpen && (
+            <div className="cx-menu" role="menu">
+              <button
+                type="button"
+                className="cx-menu-item"
+                role="menuitem"
+                onClick={() => {
+                  closeMenu()
+                  onImport()
+                }}
+              >
+                <UploadIcon size={14} />
+                <span>{t('importSession')}</span>
+              </button>
+              <div className="cx-menu-sub">
+                <button
+                  type="button"
+                  className="cx-menu-item"
+                  role="menuitem"
+                  aria-haspopup="menu"
+                  aria-expanded={subOpen}
+                  onClick={() => setSubOpen((open) => !open)}
+                >
+                  <CodeIcon size={14} />
+                  <span>{t('openWith')}</span>
+                  <ChevronRightIcon size={13} className="cx-menu-caret" />
+                </button>
+                {subOpen && (
+                  <div className="cx-submenu" role="menu">
+                    <button
+                      type="button"
+                      className="cx-menu-item"
+                      role="menuitem"
+                      onClick={() => pick('vscode')}
+                    >
+                      <span>{t('openVscode')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cx-menu-item"
+                      role="menuitem"
+                      onClick={() => pick('jetbrains')}
+                    >
+                      <span>{t('openJetbrains')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cx-menu-item"
+                      role="menuitem"
+                      onClick={() => pick('system')}
+                    >
+                      <span>{t('openSystem')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

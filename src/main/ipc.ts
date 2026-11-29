@@ -1,8 +1,39 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
-import type { AgentEvent, AppConfig, ChatMessage, SessionList } from '../shared/types'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type {
+  AgentEvent,
+  AppConfig,
+  ChatMessage,
+  OpenTarget,
+  Session,
+  SessionExportResult,
+  SessionList
+} from '../shared/types'
 import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
 import { clearSessions, readSessions } from './session-store'
+
+function safeFileName(title: string): string {
+  const cleaned = title.replace(/[\\/:*?"<>|]/g, '_').trim()
+  return `${cleaned || 'session'}.json`
+}
+
+function normalizeImportedSession(value: unknown): Session | null {
+  if (!value || typeof value !== 'object') return null
+  const data = value as Partial<Session>
+  if (!Array.isArray(data.messages)) return null
+  const now = Date.now()
+  return {
+    id: typeof data.id === 'string' && data.id.length > 0 ? data.id : `s-${now}`,
+    title:
+      typeof data.title === 'string' && data.title.length > 0 ? data.title : 'Imported session',
+    createdAt: typeof data.createdAt === 'number' ? data.createdAt : now,
+    updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : now,
+    status: 'idle',
+    messages: data.messages
+  }
+}
 
 export function registerIpc(): void {
   ipcMain.handle('config:get', () => getConfig())
@@ -38,6 +69,62 @@ export function registerIpc(): void {
     const config = getConfig()
     clearSessions(config.workspace)
     return updateConfig({ sessions: [], activeSessionId: null })
+  })
+
+  ipcMain.handle(
+    'session:export',
+    async (event, session: Session): Promise<SessionExportResult> => {
+      const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
+      const options = {
+        title: 'Export session',
+        defaultPath: join(
+          getConfig().workspace || app.getPath('documents'),
+          safeFileName(session.title)
+        ),
+        filters: [{ name: 'Session', extensions: ['json'] }]
+      }
+      const result = window
+        ? await dialog.showSaveDialog(window, options)
+        : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) return { canceled: true }
+      writeFileSync(result.filePath, JSON.stringify(session, null, 2), 'utf8')
+      return { canceled: false, filePath: result.filePath }
+    }
+  )
+
+  ipcMain.handle('session:import', async (event): Promise<Session | null> => {
+    const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
+    const options = {
+      title: 'Import session',
+      properties: ['openFile' as const],
+      filters: [{ name: 'Session', extensions: ['json'] }]
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || result.filePaths.length === 0) return null
+    try {
+      return normalizeImportedSession(JSON.parse(readFileSync(result.filePaths[0], 'utf8')))
+    } catch {
+      return null
+    }
+  })
+
+  ipcMain.handle('workspace:open', async (_event, target: OpenTarget): Promise<boolean> => {
+    const workspace = getConfig().workspace
+    if (!workspace) return false
+    try {
+      if (target === 'system') return (await shell.openPath(workspace)) === ''
+      const path = workspace.replace(/\\/g, '/')
+      const url =
+        target === 'vscode'
+          ? `vscode://file/${encodeURI(path)}`
+          : `idea://open?file=${encodeURIComponent(path)}`
+      await shell.openExternal(url)
+      return true
+    } catch {
+      return false
+    }
   })
 
   ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {
