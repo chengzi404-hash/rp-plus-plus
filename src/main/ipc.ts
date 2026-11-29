@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join, relative, sep } from 'node:path'
 import type {
   AgentEvent,
   AppConfig,
@@ -13,6 +13,7 @@ import type {
 import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
 import { clearSessions, readSessions } from './session-store'
+import { listBranches, listWorkspaceFiles, readReferences, switchBranch } from './workspace'
 
 function safeFileName(title: string): string {
   const cleaned = title.replace(/[\\/:*?"<>|]/g, '_').trim()
@@ -126,6 +127,36 @@ export function registerIpc(): void {
       return false
     }
   })
+
+  ipcMain.handle('workspace:files', () => listWorkspaceFiles(getConfig().workspace))
+
+  ipcMain.handle('workspace:pickFiles', async (event): Promise<string[]> => {
+    const workspace = getConfig().workspace || process.cwd()
+    const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
+    const options = {
+      title: 'Reference files',
+      defaultPath: workspace,
+      properties: ['openFile' as const, 'multiSelections' as const]
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled) return []
+    return result.filePaths
+      .map((file) => relative(workspace, file))
+      .filter((file) => file.length > 0 && !file.startsWith('..') && !isAbsolute(file))
+      .map((file) => file.split(sep).join('/'))
+  })
+
+  ipcMain.handle('workspace:readReferences', (_event, paths: string[]) =>
+    readReferences(getConfig().workspace, paths)
+  )
+
+  ipcMain.handle('git:branches', () => listBranches(getConfig().workspace))
+
+  ipcMain.handle('git:switch', (_event, branch: string) =>
+    switchBranch(getConfig().workspace, branch)
+  )
 
   ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {
     await runAgent(id, messages, (payload: AgentEvent) => {

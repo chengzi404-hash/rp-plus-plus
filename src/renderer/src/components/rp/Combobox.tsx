@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CheckIcon, ChevronDownIcon } from './icons'
 import type { ComboboxOption } from './types'
 
@@ -13,6 +13,7 @@ interface ComboboxProps {
   className?: string
   placement?: 'top' | 'bottom'
   iconOnly?: boolean
+  triggerIcon?: ReactNode
 }
 
 function Combobox({
@@ -25,7 +26,8 @@ function Combobox({
   disabled = false,
   className,
   placement = 'bottom',
-  iconOnly = false
+  iconOnly = false,
+  triggerIcon
 }: ComboboxProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -88,6 +90,7 @@ function Combobox({
           <span className="cx-combo-icon">{selected.icon}</span>
         ) : (
           <>
+            {triggerIcon && <span className="cx-combo-trigger-icon">{triggerIcon}</span>}
             {prefix && <span className="cx-combo-prefix">{prefix}</span>}
             <span className={`cx-combo-value${selected ? '' : ' is-placeholder'}`}>
               {selected ? selected.label : placeholder}

@@ -102,6 +102,23 @@ export interface SessionExportResult {
   filePath?: string
 }
 
+export interface FileReference {
+  path: string
+  content: string
+  truncated: boolean
+}
+
+export interface GitBranches {
+  current: string
+  branches: string[]
+}
+
+export interface GitSwitchResult {
+  ok: boolean
+  current?: string
+  error?: string
+}
+
 export interface Settings {
   locale: Locale
   permission: PermissionLevel

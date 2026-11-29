@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   AppConfig,
   ChatMessage,
+  FileReference,
   OpenTarget,
   Session,
   SessionMessage
@@ -38,6 +39,26 @@ function withLastAssistant(
   }
 }
 
+function extractReferences(text: string): string[] {
+  const refs = new Set<string>()
+  for (const match of text.matchAll(/(?:^|\s)@([^\s@]+)/g)) {
+    const path = match[1].replace(/[),.;:]+$/g, '')
+    if (path) refs.add(path)
+  }
+  return [...refs]
+}
+
+function withReferences(text: string, refs: FileReference[]): string {
+  if (refs.length === 0) return text
+  const blocks = refs
+    .map(
+      (ref) =>
+        `<file path="${ref.path}">\n${ref.content}${ref.truncated ? '\n[truncated]' : ''}\n</file>`
+    )
+    .join('\n')
+  return `${text}\n\n<referenced_files>\n${blocks}\n</referenced_files>`
+}
+
 function Workbench({
   config,
   setConfig
@@ -54,6 +75,10 @@ function Workbench({
   const [streaming, setStreaming] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [approval, setApproval] = useState<ApprovalRequest | null>(null)
+  const [files, setFiles] = useState<string[]>([])
+  const [branches, setBranches] = useState<string[]>([])
+  const [branch, setBranch] = useState('')
+  const [branchNotice, setBranchNotice] = useState<string | null>(null)
 
   const sessionsRef = useRef(sessions)
   const activeIdRef = useRef(activeId)
@@ -170,10 +195,28 @@ function Workbench({
     })
   }, [updateSession, persist])
 
+  useEffect(() => {
+    let alive = true
+    setBranchNotice(null)
+    void api.listWorkspaceFiles().then((list) => {
+      if (alive) setFiles(list)
+    })
+    void api.listBranches().then((info) => {
+      if (!alive) return
+      setBranches(info.branches)
+      setBranch(info.current)
+    })
+    return () => {
+      alive = false
+    }
+  }, [config.workspace])
+
   const send = useCallback(
     async (text: string): Promise<void> => {
       const trimmed = text.trim()
       if (!trimmed || streaming) return
+
+      const references = await api.readReferences(extractReferences(trimmed))
 
       setApproval(null)
       let session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
@@ -193,7 +236,7 @@ function Workbench({
       const history: ChatMessage[] = session.messages
         .filter((message) => message.content.trim().length > 0)
         .map((message) => ({ role: message.role, content: message.content }))
-      history.push({ role: 'user', content: trimmed })
+      history.push({ role: 'user', content: withReferences(trimmed, references) })
 
       const userMessage: SessionMessage = {
         id: nextId('u'),
@@ -361,6 +404,21 @@ function Workbench({
     void api.openWorkspace(target)
   }, [])
 
+  const selectBranch = useCallback(
+    async (next: string): Promise<void> => {
+      if (!next || next === branch) return
+      const result = await api.switchBranch(next)
+      if (!result.ok) {
+        setBranchNotice(`${t('branchSwitchFailed')}: ${result.error ?? ''}`.trim())
+        return
+      }
+      setBranch(result.current ?? next)
+      setBranchNotice(null)
+      setFiles(await api.listWorkspaceFiles())
+    },
+    [branch, t]
+  )
+
   const activeSession = sessions.find((session) => session.id === activeId) ?? null
   const messages = activeSession?.messages ?? []
   const title = activeSession?.title ?? t('untitledTask')
@@ -382,6 +440,7 @@ function Workbench({
           title={title}
           busy={streaming}
           workspace={config.workspace}
+          branch={branch}
           canExport={Boolean(activeSession)}
           onPickWorkspace={pickWorkspace}
           onExport={() => {
@@ -409,9 +468,16 @@ function Workbench({
           activeProviderId={config.settings.activeProviderId}
           activeModel={config.settings.activeModel}
           permission={config.settings.permission}
+          branch={branch}
+          branches={branches}
+          branchNotice={branchNotice}
+          files={files}
           onSend={send}
           onStop={stop}
           onSelectModel={selectModel}
+          onSelectBranch={(next) => {
+            void selectBranch(next)
+          }}
           onSelectPermission={(permission) => {
             void persist({ settings: { ...config.settings, permission } })
           }}

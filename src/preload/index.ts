@@ -4,6 +4,9 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  FileReference,
+  GitBranches,
+  GitSwitchResult,
   OpenTarget,
   Session,
   SessionExportResult,
@@ -21,6 +24,13 @@ const api = {
   importSession: (): Promise<Session | null> => ipcRenderer.invoke('session:import'),
   openWorkspace: (target: OpenTarget): Promise<boolean> =>
     ipcRenderer.invoke('workspace:open', target),
+  listWorkspaceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:files'),
+  pickReferenceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:pickFiles'),
+  readReferences: (paths: string[]): Promise<FileReference[]> =>
+    ipcRenderer.invoke('workspace:readReferences', paths),
+  listBranches: (): Promise<GitBranches> => ipcRenderer.invoke('git:branches'),
+  switchBranch: (branch: string): Promise<GitSwitchResult> =>
+    ipcRenderer.invoke('git:switch', branch),
   clearSessions: (): Promise<AppConfig> => ipcRenderer.invoke('sessions:clear'),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),

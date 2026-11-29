@@ -3,6 +3,9 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  FileReference,
+  GitBranches,
+  GitSwitchResult,
   OpenTarget,
   Session,
   SessionExportResult,
@@ -36,6 +39,16 @@ export const api = {
     bridge ? bridge.importSession() : Promise.resolve(null),
   openWorkspace: (target: OpenTarget): Promise<boolean> =>
     bridge ? bridge.openWorkspace(target) : Promise.resolve(false),
+  listWorkspaceFiles: (): Promise<string[]> =>
+    bridge ? bridge.listWorkspaceFiles() : Promise.resolve([]),
+  pickReferenceFiles: (): Promise<string[]> =>
+    bridge ? bridge.pickReferenceFiles() : Promise.resolve([]),
+  readReferences: (paths: string[]): Promise<FileReference[]> =>
+    bridge ? bridge.readReferences(paths) : Promise.resolve([]),
+  listBranches: (): Promise<GitBranches> =>
+    bridge ? bridge.listBranches() : Promise.resolve({ current: '', branches: [] }),
+  switchBranch: (branch: string): Promise<GitSwitchResult> =>
+    bridge ? bridge.switchBranch(branch) : Promise.resolve({ ok: false, error: 'preview' }),
   clearSessions: (): Promise<AppConfig> =>
     bridge ? bridge.clearSessions() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {

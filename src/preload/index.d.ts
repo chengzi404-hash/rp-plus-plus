@@ -3,6 +3,9 @@ import type {
   AgentEvent,
   AppConfig,
   ChatMessage,
+  FileReference,
+  GitBranches,
+  GitSwitchResult,
   OpenTarget,
   Session,
   SessionExportResult,
@@ -17,6 +20,11 @@ export interface RpApi {
   exportSession(session: Session): Promise<SessionExportResult>
   importSession(): Promise<Session | null>
   openWorkspace(target: OpenTarget): Promise<boolean>
+  listWorkspaceFiles(): Promise<string[]>
+  pickReferenceFiles(): Promise<string[]>
+  readReferences(paths: string[]): Promise<FileReference[]>
+  listBranches(): Promise<GitBranches>
+  switchBranch(branch: string): Promise<GitSwitchResult>
   clearSessions(): Promise<AppConfig>
   sendChat(id: string, messages: ChatMessage[]): Promise<void>
   abortChat(id: string): void

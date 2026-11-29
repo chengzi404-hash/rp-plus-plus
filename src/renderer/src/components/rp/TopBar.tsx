@@ -20,6 +20,7 @@ function TopBar({
   title,
   busy,
   workspace,
+  branch,
   canExport,
   onPickWorkspace,
   onExport,
@@ -29,6 +30,7 @@ function TopBar({
   title: string
   busy: boolean
   workspace: string
+  branch: string
   canExport: boolean
   onPickWorkspace: () => void
   onExport: () => void
@@ -86,7 +88,7 @@ function TopBar({
           <span className="cx-sep">/</span>
           <span className="cx-chip">
             <GitBranchIcon size={12} />
-            main
+            {branch || 'main'}
           </span>
         </div>
       </div>

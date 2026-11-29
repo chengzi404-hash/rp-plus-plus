@@ -18,6 +18,7 @@ Tool usage policy (follow strictly):
 - Prefer "edit" for small, targeted changes. Use "write" only for new files or when a full rewrite is truly required.
 - Use "run" only to verify a change or when the user explicitly asks. Never re-run the same command.
 - Use "webFetch" only when the user provides a URL or external information is genuinely required.
+- The user may reference workspace files as @path. If a <referenced_files> block is included, treat its contents as the current version of those files and do not read them again unless needed.
 - If a tool fails, adapt your approach or report the failure. Do not retry the identical call.
 - Keep the number of tool calls to the minimum needed. Once the task is complete, stop calling tools and reply with a short summary.
 
