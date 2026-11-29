@@ -104,6 +104,10 @@ export async function runAgent(
         signal: controller.signal
       })
 
+      if (result.content) {
+        emit({ type: 'assistant_segment', content: result.content })
+      }
+
       if (result.toolCalls.length > 0) {
         history.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls })
         for (const call of result.toolCalls) {
@@ -131,7 +135,6 @@ export async function runAgent(
       }
 
       history.push({ role: 'assistant', content: result.content })
-      emit({ type: 'assistant', content: result.content })
       break
     }
   } catch (error) {

@@ -68,11 +68,14 @@ export interface FileDiff {
   hunks: DiffHunk[]
 }
 
+export type MessageTimelineEntry = { kind: 'text'; text: string } | { kind: 'tool'; toolId: string }
+
 export interface SessionMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   tools: ToolRun[]
+  timeline?: MessageTimelineEntry[]
   diffs?: FileDiff[]
 }
 
@@ -141,7 +144,7 @@ export interface ProviderResult {
 }
 
 export type AgentEvent =
-  | { type: 'assistant'; content: string }
+  | { type: 'assistant_segment'; content: string }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }

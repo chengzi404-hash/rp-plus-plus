@@ -106,7 +106,8 @@ function Workbench({
                 args: JSON.stringify(call.arguments),
                 status: 'running'
               }
-            ]
+            ],
+            timeline: [...(message.timeline ?? []), { kind: 'tool' as const, toolId: call.id }]
           }))
         )
       } else if (event.type === 'tool_end') {
@@ -130,16 +131,22 @@ function Workbench({
         )
       } else if (event.type === 'approval_request') {
         setApproval({ requestId: event.requestId, call: event.call })
-      } else if (event.type === 'assistant') {
-        const content = event.content
-        updateSession(sessionId, (session) =>
-          withLastAssistant(session, (message) => ({ ...message, content }))
-        )
-      } else if (event.type === 'error') {
+      } else if (event.type === 'assistant_segment') {
+        const text = event.content
         updateSession(sessionId, (session) =>
           withLastAssistant(session, (message) => ({
             ...message,
-            content: message.content || `⚠️ ${event.message}`
+            content: message.content ? `${message.content}\n\n${text}` : text,
+            timeline: [...(message.timeline ?? []), { kind: 'text' as const, text }]
+          }))
+        )
+      } else if (event.type === 'error') {
+        const text = `⚠️ ${event.message}`
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({
+            ...message,
+            content: message.content ? `${message.content}\n\n${text}` : text,
+            timeline: [...(message.timeline ?? []), { kind: 'text' as const, text }]
           }))
         )
       } else if (event.type === 'done') {
@@ -193,6 +200,7 @@ function Workbench({
         role: 'assistant',
         content: '',
         tools: [],
+        timeline: [],
         diffs: []
       }
       const nextSession: Session = {
