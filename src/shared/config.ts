@@ -272,7 +272,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     activeProviderId: null,
     activeModel: null,
     autoCompact: false,
-    autoCompactThreshold: 100000
+    autoCompactPercent: 80
   },
   todos: [],
   workspace: '',

@@ -356,6 +356,18 @@ interface ProviderResult {
 
 自定义 Provider 在设置界面只读，且不会写回 `settings.json`（仅保留原始的 `customApi` 字段）。
 
+### 7.6 Token 统计
+
+Token 统计由 `src/shared/tokenizer.ts` 基于 `gpt-tokenizer` 完成，按模型自动选择编码（`resolveTokenizer`）：
+
+| 条件 | 编码 |
+| --- | --- |
+| `kind === 'anthropic'` | `cl100k_base`（近似，Anthropic 无公开 tokenizer） |
+| 模型为 `gpt-3.5*`、`gpt-4`、`gpt-4-0*` | `cl100k_base` |
+| 其它（OpenAI Chat / Responses / 自定义） | `o200k_base` |
+
+`countTokens(kind, model, text)` / `countMessageTokens(kind, model, messages)` 会按上述编码统计；编码异常时回退到 `ceil(length / 4)`。自动压缩阈值以「模型 `maxCtx` × `settings.autoCompactPercent`%」计算。
+
 ---
 
 ## 8. 配置与会话存储
@@ -386,7 +398,9 @@ const DEFAULT_CONFIG: AppConfig = {
     permission: 'ask',
     enabledTools: [...TOOL_NAMES], // 全部工具
     activeProviderId: null,
-    activeModel: null
+    activeModel: null,
+    autoCompact: false,
+    autoCompactPercent: 80
   },
   todos: [],
   workspace: '',

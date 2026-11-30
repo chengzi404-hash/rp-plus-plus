@@ -17,6 +17,7 @@ import SettingsModal from './SettingsModal'
 import Sidebar from './Sidebar'
 import TitleBar from './TitleBar'
 import TopBar from './TopBar'
+import { countMessageTokens, countTokens } from '../../../../shared/tokenizer'
 import type { ApprovalRequest, ComposerNotice, ModelOption } from './types'
 
 let counter = 0
@@ -84,14 +85,6 @@ function withCodebase(text: string, result: CodebaseResult): string {
   }
   lines.push('</codebase_context>')
   return `${text}\n\n${lines.join('\n')}`
-}
-
-function estimateTokens(messages: SessionMessage[]): number {
-  let chars = 0
-  for (const message of messages) {
-    chars += message.content.length
-  }
-  return Math.ceil(chars / 4) + messages.length * 4
 }
 
 function Workbench({
@@ -336,18 +329,30 @@ function Workbench({
       const activeProvider = config.providers.find(
         (provider) => provider.id === config.settings.activeProviderId
       )
+      const activeModel = config.settings.activeModel
       const activeMaxCtx = activeProvider?.models.find(
-        (model) => model.name === config.settings.activeModel
+        (model) => model.name === activeModel
       )?.maxCtx
-      const compactThreshold = activeMaxCtx
-        ? Math.min(config.settings.autoCompactThreshold, activeMaxCtx)
-        : config.settings.autoCompactThreshold
-
+      let shouldCompact = false
       if (
         config.settings.autoCompact &&
-        session.messages.length > 1 &&
-        estimateTokens(session.messages) + Math.ceil(trimmed.length / 4) + 1000 >= compactThreshold
+        activeProvider &&
+        activeModel &&
+        activeMaxCtx &&
+        session.messages.length > 1
       ) {
+        const compactPercent = Math.min(100, Math.max(1, config.settings.autoCompactPercent))
+        const compactLimit = Math.floor((activeMaxCtx * compactPercent) / 100)
+        const historyTokens = await countMessageTokens(
+          activeProvider.kind,
+          activeModel,
+          session.messages
+        )
+        const promptTokens = await countTokens(activeProvider.kind, activeModel, trimmed)
+        shouldCompact = historyTokens + promptTokens + 1000 >= compactLimit
+      }
+
+      if (shouldCompact) {
         const sessionId = session.id
         await compactSessionNow(session, true)
         session = sessionsRef.current.find((item) => item.id === sessionId) ?? session
@@ -417,7 +422,7 @@ function Workbench({
       persist,
       compactSessionNow,
       config.settings.autoCompact,
-      config.settings.autoCompactThreshold,
+      config.settings.autoCompactPercent,
       config.settings.activeProviderId,
       config.settings.activeModel,
       config.providers

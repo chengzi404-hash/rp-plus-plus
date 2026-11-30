@@ -195,20 +195,21 @@ function SettingsModal({
               <span>{t('autoCompactEnable')}</span>
             </label>
             <label className="cx-field cx-field--inline">
-              <span>{t('autoCompactThreshold')}</span>
+              <span>{t('autoCompactPercent')}</span>
               <input
                 type="number"
-                min={1000}
-                step={1000}
-                value={settings.autoCompactThreshold}
+                min={1}
+                max={100}
+                step={1}
+                value={settings.autoCompactPercent}
                 disabled={!settings.autoCompact}
                 onChange={(event) => {
                   const value = Number(event.target.value)
                   setSettings((prev) => ({
                     ...prev,
-                    autoCompactThreshold: Number.isFinite(value)
-                      ? Math.max(1000, Math.round(value))
-                      : prev.autoCompactThreshold
+                    autoCompactPercent: Number.isFinite(value)
+                      ? Math.min(100, Math.max(1, Math.round(value)))
+                      : prev.autoCompactPercent
                   }))
                 }}
               />

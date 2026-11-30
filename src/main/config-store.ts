@@ -132,6 +132,15 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
   const providers = customProvider ? [...builtinProviders, customProvider] : builtinProviders
 
   const settings = { ...DEFAULT_CONFIG.settings, ...(loaded.settings ?? {}) }
+  delete (settings as Record<string, unknown>).autoCompactThreshold
+  if (!Number.isFinite(settings.autoCompactPercent)) {
+    settings.autoCompactPercent = DEFAULT_CONFIG.settings.autoCompactPercent
+  } else {
+    settings.autoCompactPercent = Math.min(
+      100,
+      Math.max(1, Math.round(settings.autoCompactPercent))
+    )
+  }
   const activeProvider = providers.find((provider) => provider.id === settings.activeProviderId)
   if (
     !activeProvider ||

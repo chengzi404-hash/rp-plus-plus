@@ -151,7 +151,7 @@ export interface Settings {
   activeProviderId: string | null
   activeModel: string | null
   autoCompact: boolean
-  autoCompactThreshold: number
+  autoCompactPercent: number
 }
 
 export interface AppConfig {
