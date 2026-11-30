@@ -1,0 +1,203 @@
+/* Composer input, mention menu, slash commands and legacy permission field. */
+
+.cx-composer-input textarea {
+  width: 100%;
+  color: var(--cx-text);
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font: inherit;
+}
+
+.cx-model-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 8px;
+  background: var(--cx-panel);
+  color: var(--cx-text-2);
+  font-size: 12px;
+}
+
+.cx-model-field.is-empty {
+  opacity: 0.75;
+}
+
+.cx-model-field > svg {
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+}
+
+.cx-model-select {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 200px;
+  padding-right: 16px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cx-model-select:disabled {
+  cursor: default;
+}
+
+.cx-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cx-send--stop {
+  background: var(--cx-text);
+}
+
+.cx-stop-square {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.cx-combo-trigger-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+}
+
+.cx-composer {
+  position: relative;
+}
+
+.cx-mention {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 25;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12);
+}
+
+.cx-mention-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cx-text-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-mention-item:hover,
+.cx-mention-item.is-active {
+  background: var(--cx-hover);
+  color: var(--cx-text);
+}
+
+.cx-mention-item svg {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+}
+
+.cx-mention-path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-mention-empty {
+  padding: 8px;
+  color: var(--cx-text-3);
+  font-size: 12px;
+}
+
+.cx-command-name {
+  flex: 0 0 auto;
+  color: var(--cx-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.cx-command-desc {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--cx-text-3);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-composer-hint.is-error {
+  color: #b42318;
+}
+
+.cx-permission-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 8px;
+  background: var(--cx-panel);
+  color: var(--cx-text-2);
+  font-size: 12px;
+}
+
+.cx-permission-prefix {
+  color: var(--cx-text-3);
+  font-size: 11px;
+}
+
+.cx-permission-field > svg {
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+}
+
+.cx-permission-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 16px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cx-permission-field--read-only .cx-permission-select {
+  color: var(--cx-text-3);
+}
+
+.cx-permission-field--ask .cx-permission-select {
+  color: var(--cx-amber);
+}
+
+.cx-permission-field--auto .cx-permission-select {
+  color: var(--cx-green);
+}
+
+.cx-permission-field--bypass .cx-permission-select {
+  color: var(--cx-red);
+}

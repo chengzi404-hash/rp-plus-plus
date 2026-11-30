@@ -1,0 +1,35 @@
+/* Compact composer toolbar overrides. */
+
+/* Compact composer comboboxes */
+.cx-composer .cx-combo-trigger {
+  height: 24px;
+  padding: 0 6px;
+  gap: 5px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 11.5px;
+}
+
+.cx-composer .cx-combo-trigger:hover {
+  background: var(--cx-hover);
+  color: var(--cx-text);
+}
+
+.cx-composer .cx-combo.is-open .cx-combo-trigger {
+  background: var(--cx-hover);
+}
+
+.cx-composer .cx-combo.is-disabled .cx-combo-trigger {
+  background: transparent;
+}
+
+.cx-composer .cx-combo-trigger > svg,
+.cx-composer .cx-combo-trigger-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.cx-composer .cx-perm-icon {
+  font-size: 12px;
+}

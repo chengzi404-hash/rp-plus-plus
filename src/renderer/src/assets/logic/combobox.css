@@ -1,0 +1,194 @@
+/* Custom dropdown/combobox. */
+
+.cx-combo {
+  position: relative;
+  display: inline-flex;
+}
+
+.cx-combo-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 8px;
+  background: #f7f7f4;
+  color: var(--cx-text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.cx-combo-trigger:hover {
+  background: var(--cx-hover);
+  color: var(--cx-text);
+}
+
+.cx-combo-trigger:focus-visible {
+  outline: 2px solid rgba(26, 127, 55, 0.35);
+  outline-offset: 1px;
+}
+
+.cx-combo.is-open .cx-combo-trigger {
+  border-color: var(--cx-border);
+  background: var(--cx-bg);
+  color: var(--cx-text);
+}
+
+.cx-combo.is-disabled .cx-combo-trigger {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.cx-combo-prefix {
+  color: var(--cx-text-3);
+  font-size: 11px;
+}
+
+.cx-combo-value {
+  max-width: 180px;
+  overflow: hidden;
+  color: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-combo-value.is-placeholder {
+  color: var(--cx-text-3);
+}
+
+.cx-combo-trigger > svg {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+  transition: transform 0.12s ease;
+}
+
+.cx-combo.is-open .cx-combo-trigger > svg {
+  transform: rotate(180deg);
+}
+
+.cx-combo--read-only .cx-combo-value {
+  color: var(--cx-text-3);
+}
+
+.cx-combo--ask .cx-combo-value {
+  color: var(--cx-amber);
+}
+
+.cx-combo--auto .cx-combo-value {
+  color: var(--cx-green);
+}
+
+.cx-combo--bypass .cx-combo-value {
+  color: var(--cx-red);
+}
+
+.cx-combo-popup {
+  position: absolute;
+  left: 0;
+  z-index: 60;
+  width: max-content;
+  min-width: 100%;
+  max-width: 280px;
+  max-height: 260px;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  background: var(--cx-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.cx-combo-popup--top {
+  bottom: calc(100% + 6px);
+}
+
+.cx-combo-popup--bottom {
+  top: calc(100% + 6px);
+}
+
+.cx-combo-group + .cx-combo-group {
+  margin-top: 4px;
+}
+
+.cx-combo-group-label {
+  padding: 5px 8px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cx-text-3);
+}
+
+.cx-combo-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cx-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-combo-option:hover {
+  background: var(--cx-hover);
+}
+
+.cx-combo-option.is-selected {
+  background: var(--cx-panel);
+  font-weight: 600;
+}
+
+.cx-combo-option-label {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-combo-option-hint {
+  color: var(--cx-text-3);
+  font-size: 11px;
+}
+
+.cx-combo-option > svg {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+}
+
+.cx-combo--icon-only .cx-combo-trigger {
+  gap: 4px;
+  padding: 0 7px;
+}
+
+.cx-combo--icon-only .cx-combo-popup {
+  min-width: 46px;
+}
+
+.cx-combo-icon,
+.cx-combo-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cx-text-3);
+}
+
+.cx-combo-option-icon {
+  flex: 0 0 auto;
+}
+
+.cx-perm-icon {
+  font-size: 13px;
+  color: var(--cx-text-3);
+}

@@ -1,0 +1,88 @@
+/* Frameless window title bar and window layout. */
+
+.rp-window {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cx-bg);
+}
+
+.rp-window .rp-app {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.cx-titlebar {
+  display: flex;
+  flex: 0 0 36px;
+  align-items: center;
+  height: 36px;
+  background: var(--cx-bg);
+  border-bottom: 1px solid var(--cx-border-soft);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.cx-titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 14px;
+  color: var(--cx-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.cx-titlebar-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--cx-border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--cx-text);
+}
+
+.cx-titlebar-drag {
+  flex: 1;
+  align-self: stretch;
+}
+
+.cx-titlebar-controls {
+  display: flex;
+  align-self: stretch;
+  -webkit-app-region: no-drag;
+}
+
+.cx-titlebar-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: none;
+  background: transparent;
+  color: var(--cx-text-2);
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+
+.cx-titlebar-btn:hover {
+  background: var(--cx-hover);
+  color: var(--cx-text);
+}
+
+.cx-titlebar-btn:focus-visible {
+  outline: 2px solid rgba(26, 127, 55, 0.35);
+  outline-offset: -2px;
+}
+
+.cx-titlebar-btn--close:hover {
+  background: #e81123;
+  color: #ffffff;
+}

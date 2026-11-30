@@ -1,0 +1,91 @@
+/* Top bar menu, repo button and shared button states. */
+
+.cx-repo-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cx-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cx-btn:disabled:hover {
+  background: transparent;
+  color: var(--cx-text-2);
+}
+
+.cx-menu-anchor {
+  position: relative;
+}
+
+.cx-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12);
+}
+
+.cx-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cx-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-menu-item:hover {
+  background: var(--cx-hover);
+  color: var(--cx-text);
+}
+
+.cx-menu-item svg {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+}
+
+.cx-menu-caret {
+  margin-left: auto;
+}
+
+.cx-menu-sub {
+  position: relative;
+}
+
+.cx-submenu {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--cx-border);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12);
+}
+
+.cx-repo-btn:hover {
+  text-decoration: underline;
+}

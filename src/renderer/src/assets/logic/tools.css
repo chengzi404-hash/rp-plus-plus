@@ -1,0 +1,179 @@
+/* Tool activity: legacy tool cards and compact tool lines. */
+
+.cx-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--cx-border-soft);
+  background: var(--cx-panel);
+  border-radius: 10px;
+}
+
+.cx-tool-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cx-text-2);
+}
+
+.cx-tool-card-count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cx-text-3);
+}
+
+.cx-tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cx-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 8px;
+  background: var(--cx-bg);
+}
+
+.cx-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.cx-tool-icon {
+  display: inline-flex;
+  width: 14px;
+  justify-content: center;
+  color: var(--cx-green);
+}
+
+.cx-tool--failed .cx-tool-icon {
+  color: var(--cx-red);
+}
+
+.cx-tool-name {
+  font-weight: 600;
+  color: var(--cx-text);
+}
+
+.cx-tool-status {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--cx-text-3);
+}
+
+.cx-tool-args {
+  font-family: var(--cx-mono);
+  font-size: 11px;
+  color: var(--cx-text-3);
+  word-break: break-all;
+}
+
+.cx-tool-output {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 8px 10px;
+  background: var(--cx-panel-2);
+  border-radius: 6px;
+  font-family: var(--cx-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cx-text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cx-tool-fail {
+  color: var(--cx-red);
+  font-weight: 700;
+}
+
+.cx-tool-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cx-tool-line {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.cx-tool-line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cx-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-tool-line-head:hover {
+  background: var(--cx-hover);
+}
+
+.cx-tool-line-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 14px;
+  color: var(--cx-green);
+}
+
+.cx-tool-line--running .cx-tool-line-icon {
+  color: var(--cx-text-3);
+}
+
+.cx-tool-line--failed .cx-tool-line-icon {
+  color: var(--cx-red);
+}
+
+.cx-tool-line-label {
+  flex: 1;
+  overflow: hidden;
+  color: var(--cx-text);
+  font-family: var(--cx-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-tool-line-chevron {
+  flex: 0 0 auto;
+  color: var(--cx-text-3);
+  transition: transform 0.12s ease;
+}
+
+.cx-tool-line.is-open .cx-tool-line-chevron {
+  transform: rotate(180deg);
+}
+
+.cx-tool-line-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 6px 8px 28px;
+}
+
+.cx-tool-line-args {
+  font-family: var(--cx-mono);
+  font-size: 11px;
+  color: var(--cx-text-3);
+  word-break: break-all;
+}

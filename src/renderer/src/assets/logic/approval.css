@@ -1,0 +1,61 @@
+/* Inline tool approval bar. */
+
+.cx-approval {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 28px 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(154, 103, 0, 0.32);
+  border-radius: 10px;
+  background: rgba(154, 103, 0, 0.06);
+}
+
+.cx-approval-main {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cx-approval-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--cx-amber);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cx-approval-text {
+  min-width: 0;
+}
+
+.cx-approval-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cx-text);
+}
+
+.cx-approval-args {
+  max-width: 560px;
+  margin-top: 3px;
+  overflow: hidden;
+  font-family: var(--cx-mono);
+  font-size: 11px;
+  color: var(--cx-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cx-approval-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
