@@ -1,4 +1,4 @@
-# rp-plus-plus
+# Rp++
 
 <div style="text-align: center;">
     <!--Badges-->
@@ -13,105 +13,178 @@
     <!--Description-->
     </br>
     <i>
-    一个基于 Electron + React + TypeScript 的桌面 AI 编程助手。在本地工作区内与多模型对话，通过工具调用读写文件、执行命令、管理待办并抓取网页。
+    一个基于 Electron + React + TypeScript 的本地桌面 AI 编程助手。在选定的工作区中与多模型对话，通过工具调用读写文件、执行命令、管理待办，并支持文件引用、代码库检索与本地文档解析。
     </i>
 </div>
 
 ## 功能特性
 
-- **多模型供应商**：内置 OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot 预设，也支持自定义 Base URL 与模型列表。
-- **工具调用**：模型可在工作区内调用 `read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch` 等工具，单次任务最多 12 轮工具循环。
-- **权限控制**：支持 `read-only`、`ask`、`auto`、`bypass` 四档权限。危险操作（如写文件、执行命令）在 `ask` 模式下会在界面内弹出审批条，可选择允许或拒绝。
-- **会话管理**：多任务侧边栏，支持新建、切换、删除任务，历史与会话自动持久化。
-- **工作区**：选择本地目录作为工作区，文件与命令工具默认在该目录下执行。
-- **Markdown 渲染**：支持 GFM 与 KaTeX 数学公式渲染。
-- **中英双语**：界面文案可在中文与英文之间切换。
+- **多模型供应商**：内置 OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot 预设，也支持自定义 Base URL、协议与模型列表。
+- **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`，单次任务最多 12 轮工具循环。
+- **权限控制**：`只读`、`询问`、`自动`、`绕过` 四档权限。危险操作在 `询问` 模式下通过输入框上方的审批条确认，而非系统弹窗。
+- **工作区与会话**：选择本地目录作为工作区；会话按工作区隔离保存，可新建、切换、删除，并支持 JSON 导入/导出。
+- **文件引用**：输入 `@` 可搜索工作区文件，或通过引用按钮选择文件；发送时自动附带文件内容。
+- **代码库检索**：`@codebase` 会按关键词检索工作区并注入相关文件与文件列表。
+- **本地文档解析**：引用 PDF、Word、PowerPoint、Excel 时自动提取文本，无需上传到外部服务。
+- **斜杠命令**：`/compact` 压缩会话上下文，`/clear` 清空当前会话消息，`/new` 新建会话。
+- **自动压缩**：在设置中启用后，发送前若会话估算 Token 超过阈值，会先自动压缩历史再发送。
+- **Git 与打开方式**：输入区可切换 Git 分支；菜单支持用 VS Code、JetBrains 或系统默认方式打开工作区。
+- **界面**：Markdown + GFM + KaTeX 渲染、diff 汇总、Font Awesome 图标、中英双语、无边框自定义标题栏。
 
 ## 技术栈
 
-- [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/) 构建桌面应用
-- [React 19](https://react.dev/) + TypeScript
-- [react-markdown](https://github.com/remarkjs/react-markdown) / remark-gfm / remark-math / rehype-katex 渲染消息
-- [electron-builder](https://www.electron.build/) 打包分发
-- ESLint + Prettier 代码规范
+- [Electron](https://www.electronjs.org/) 44 + [electron-vite](https://electron-vite.org/) 6
+- [React 19](https://react.dev/) + TypeScript + Vite 8
+- [react-markdown](https://github.com/remarkjs/react-markdown) / remark-gfm / remark-math / rehype-katex
+- [YAML](https://eemeli.org/yaml/) 管理界面翻译（`zh.yaml` / `en.yaml`）
+- 文档解析：[unpdf](https://github.com/unjs/unpdf)（PDF）、[mammoth](https://github.com/mwilliamson/mammoth.js)（DOCX）、[word-extractor](https://www.npmjs.com/package/word-extractor)（DOC）、[xlsx](https://www.npmjs.com/package/xlsx)（Excel）、[fflate](https://github.com/101arrowz/fflate)（PPTX）
+- [electron-builder](https://www.electron.build/) 打包分发，ESLint + Prettier 代码规范
 
 ## 项目结构
 
 ```
 src/
-├── main/                 # 主进程
-│   ├── index.ts          # 应用入口与窗口创建
-│   ├── ipc.ts            # IPC 接口（配置、对话、审批、工作区）
-│   ├── agent.ts          # 对话循环、工具审批门控
-│   ├── tools.ts          # 工具实现（读写文件、执行命令、待办、抓取）
-│   ├── config-store.ts   # 配置读写（userData/rp-config.json）
-│   └── providers/        # 各模型供应商请求实现
-├── preload/              # 预加载脚本，暴露安全 API 桥接
-├── renderer/             # 渲染进程（React UI）
-│   └── src/components/rp # 工作台、侧边栏、输入框、审批条等组件
-└── shared/               # 主进程与渲染进程共享的类型和配置
+├── main/                     # 主进程
+│   ├── index.ts              # 应用入口、无边框窗口
+│   ├── ipc.ts                # IPC：配置、会话、对话、工作区、Git、窗口控制
+│   ├── agent.ts              # Agent 对话循环与工具审批门控
+│   ├── tools.ts              # 工具实现
+│   ├── prompt.ts             # 系统提示词
+│   ├── workspace.ts          # 工作区文件、引用读取、Git 分支、@codebase 检索
+│   ├── documents.ts          # PDF / Word / PPTX / Excel 文本提取
+│   ├── diff.ts               # 行级 diff
+│   ├── config-store.ts       # settings.json 读写与旧配置迁移
+│   ├── session-store.ts      # 工作区 .rp/session 读写
+│   └── providers/            # Anthropic / OpenAI Chat / OpenAI Responses 适配
+├── preload/                  # contextBridge 安全 API
+├── renderer/src/
+│   ├── components/rp/        # 工作台、标题栏、侧栏、输入框、设置、diff 等
+│   ├── i18n/                 # zh.yaml / en.yaml
+│   └── assets/               # rp.css + logic/ 下按功能拆分的样式
+└── shared/                   # 类型、工具定义与默认配置
 ```
 
 ## 开发环境
 
-推荐使用 [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)。
-
-需要 Node.js 18+
+- Node.js **22+**（推荐 24 LTS）
+- npm
+- 推荐 VSCode + ESLint + Prettier 插件
 
 ## 快速开始
 
-### 安装依赖
-
 ```bash
+# 安装依赖
 npm install
-```
 
-### 开发模式
-
-```bash
+# 开发模式
 npm run dev
-```
 
-### 类型检查与代码检查
-
-```bash
+# 类型检查 / ESLint / 格式化
 npm run typecheck
 npm run lint
 npm run format
 ```
 
-### 打包构建
+### 打包
 
 ```bash
-# Windows
-npm run build:win
-
-# macOS
-npm run build:mac
-
-# Linux
-npm run build:linux
-
-# Any platform
-npm run build
-
-# Build EXE file
-npm run prod
+npm run build        # 类型检查 + 构建到 out/
+npm run build:win    # Windows NSIS 安装包
+npm run build:mac    # macOS
+npm run build:linux  # Linux
+npm run prod         # Windows 生产构建
 ```
 
 ## 使用说明
 
-1. 打开应用后进入 **设置**，添加供应商并填写 API Key，选择要使用的模型。
-2. 在顶栏或侧边栏选择工作区目录。
-3. 在输入框中输入任务，可选择当前权限等级：
-   - `read-only`：只读，拒绝所有危险操作。
-   - `ask`：危险操作弹出审批，由你决定是否允许。
-   - `auto`：自动允许普通操作。
-   - `bypass`：跳过所有审批。
-4. 工具执行过程与结果会实时显示在对话中，可随时停止正在运行的任务。
+1. 打开 **设置**，添加 Provider、填写 API Key，并选择模型。
+2. 在顶栏或侧边栏选择工作区目录；文件与命令工具默认在该目录执行。
+3. 在输入框中描述任务，可按需切换：
+   - **权限**：只读 / 询问 / 自动 / 绕过。
+   - **分支**：从下拉列表切换 Git 分支。
+   - **模型**：选择已配置的模型。
+4. 输入 `@` 引用文件，输入 `@codebase` 检索整个代码库；也可以点击引用按钮选择文件。
+5. 输入 `/` 查看命令：`/compact`、`/clear`、`/new`。
+6. 通过顶栏「导出会话」保存当前会话，或在 `···` 菜单中导入会话、选择打开方式。
+
+### 自动压缩
+
+设置中的「自动压缩」默认关闭。启用后可设置阈值（估算 Token，默认 `100000`）：
+
+- 每次发送前估算当前会话大小（按文本长度约 4 字符 = 1 Token，并计入固定开销）。
+- 达到阈值且会话至少有一轮对话时，会先调用当前模型生成摘要，用摘要替换历史，再发送新消息。
+- 阈值仅是估算值，可按模型上下文大小调整；手动 `/compact` 始终可用。
+
+## 引用与文档解析
+
+- `@路径` 或引用按钮会读取工作区文件，并把内容注入本轮消息。
+- 文本文件按 UTF-8 读取；单文件上限 64KB、单轮总上限 256KB，超出会标记截断。
+- 文档会先本地提取为文本：
+
+| 格式 | 解析方式 |
+| --- | --- |
+| `.pdf` | `unpdf`（PDF.js，本地） |
+| `.docx` / `.docm` | `mammoth` |
+| `.doc` | `word-extractor` |
+| `.pptx` / `.pptm` | `fflate` 解包并提取幻灯片文本 |
+| `.xlsx` / `.xls` / `.xlsm` | `xlsx`（每个工作表转为 CSV 文本） |
+| `.ppt` | 旧版格式不支持，会提示转换为 `.pptx` |
+
+限制：
+
+- 扫描版 PDF 没有文本层，无法提取文字（未集成 OCR）。
+- 加密或损坏的文档会返回解析错误说明。
+- 单个文档最大 50MB；提取文本同样受 64KB/文件与 256KB/轮限制。
+- `@codebase` 只检索文本文件，会跳过上述二进制文档。
 
 ## 配置存储
 
-应用配置保存在 Electron 的 `userData` 目录下的 `rp-config.json`，包括供应商、API Key、待办与工作区路径。
+### `settings.json`
 
-会话历史被保存在工作区目录下的 `.rp/session/` 目录中，以 json 文件存储。
+应用配置保存在**启动目录下的 `settings.json`**（通常即项目根目录），包括：
+
+- Providers 与 API Key
+- 权限、语言、已启用工具、模型选择
+- 自动压缩开关与阈值
+- 当前工作区、待办、当前会话 ID
+
+> `settings.json` 含 API Key，仓库已默认将其加入 `.gitignore`。
+
+### 会话
+
+会话保存在工作区内的：
+
+```
+<workspace>/.rp/session/<sessionId>.json
+```
+
+首次写入时会自动创建 `.rp/session/.gitignore`，内容为：
+
+```
+# Ignore All files
+*
+```
+
+未选择工作区时会回退到应用启动目录。
+
+### 旧版本迁移
+
+旧版配置位于 Electron `userData` 下的 `rp-config.json`。新版本首次启动时：
+
+- 若项目根目录尚无 `settings.json`，会读取旧文件并迁移到 `settings.json`；
+- 旧文件中的会话会迁移到当前工作区的 `.rp/session/`；
+- `settings.json` 只保存配置，不再写入会话。
+
+迁移完成后，`userData/rp-config.json` 可以安全删除；本仓库开发环境的旧配置文件已清理。
+
+## 脚本
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 开发模式（热更新） |
+| `npm run start` | 预览已构建产物 |
+| `npm run typecheck` | 主进程 + 渲染进程类型检查 |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
+| `npm run build` | 类型检查并构建到 `out/` |
+| `npm run build:win` / `mac` / `linux` | 打包对应平台 |
