@@ -1,12 +1,20 @@
 # rp-plus-plus
 
-一个基于 Electron + React + TypeScript 的桌面 AI 编程助手。在本地工作区内与多模型对话，通过工具调用读写文件、执行命令、管理待办并抓取网页。
-
-<div style="text-align: center">
+<div style="text-align: center;">
+    <!--Badges-->
     <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=for-the-badge" alt="TypeScript">
     <img src="https://img.shields.io/badge/Electron-black?logo=electron&logoColor=white&style=for-the-badge" alt="Electron">
     <img src="https://img.shields.io/badge/React.js-61DAFB?logo=react&logoColor=black&style=for-the-badge" alt="React.js">
     <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white&style=for-the-badge" alt="Vite">
+    </br>
+</div>
+
+<div style="text-align: center;">
+    <!--Description-->
+    </br>
+    <i>
+    一个基于 Electron + React + TypeScript 的桌面 AI 编程助手。在本地工作区内与多模型对话，通过工具调用读写文件、执行命令、管理待办并抓取网页。
+    </i>
 </div>
 
 ## 功能特性
@@ -48,7 +56,7 @@ src/
 
 推荐使用 [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)。
 
-需要 Node.js 18+。
+需要 Node.js 18+
 
 ## 快速开始
 
@@ -83,6 +91,9 @@ npm run build:mac
 
 # Linux
 npm run build:linux
+
+# Any platform
+npm run build
 ```
 
 ## 使用说明
@@ -98,4 +109,6 @@ npm run build:linux
 
 ## 配置存储
 
-应用配置保存在 Electron 的 `userData` 目录下的 `rp-config.json`，包括供应商、API Key、会话历史、待办与工作区路径。
+应用配置保存在 Electron 的 `userData` 目录下的 `rp-config.json`，包括供应商、API Key、待办与工作区路径。
+
+会话历史被保存在工作区目录下的 `.rp/session/` 目录中，以 json 文件存储。
