@@ -19,7 +19,7 @@
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
     "build:linux": "electron-vite build && electron-builder --linux",
-    "prod": "npm run react:build && electron-builder --win"
+    "prod": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
@@ -69,8 +69,7 @@
       "output": "release"
     },
     "files": [
-      "dist/**/*",
-      "electron/**/*",
+      "out/**/*",
       "package.json"
     ],
     "win": {
