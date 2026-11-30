@@ -123,12 +123,19 @@ function ThinkingDots(): React.JSX.Element {
   )
 }
 
-function MessageBody({ message }: { message: UIMessage }): React.JSX.Element {
+function MessageBody({
+  message,
+  streaming
+}: {
+  message: UIMessage
+  streaming: boolean
+}): React.JSX.Element {
   const timeline = message.timeline
 
   if (!timeline || timeline.length === 0) {
     return (
       <>
+        {message.reasoning && <ReasoningBlock text={message.reasoning} active={false} />}
         {message.content && <Markdown content={message.content} />}
         {message.tools.length > 0 && (
           <div className="cx-tool-lines">
@@ -143,6 +150,7 @@ function MessageBody({ message }: { message: UIMessage }): React.JSX.Element {
 
   const elements: React.JSX.Element[] = []
   let buffer: ToolRun[] = []
+  const hasReasoning = timeline.some((entry) => entry.kind === 'reasoning')
 
   const flush = (): void => {
     if (buffer.length === 0) return
@@ -157,8 +165,21 @@ function MessageBody({ message }: { message: UIMessage }): React.JSX.Element {
     )
   }
 
+  if (message.reasoning && !hasReasoning) {
+    elements.push(<ReasoningBlock key="legacy-reasoning" text={message.reasoning} active={false} />)
+  }
+
   timeline.forEach((entry, index) => {
-    if (entry.kind === 'text') {
+    if (entry.kind === 'reasoning') {
+      flush()
+      elements.push(
+        <ReasoningBlock
+          key={`reasoning-${index}`}
+          text={entry.text}
+          active={streaming && index === timeline.length - 1}
+        />
+      )
+    } else if (entry.kind === 'text') {
       flush()
       elements.push(<Markdown key={`text-${index}`} content={entry.text} />)
     } else {
@@ -215,8 +236,11 @@ function Conversation({
 
           const isStreaming = message.id === streamingId
           const waitingForOutput = isStreaming && message.content === ''
+          const hasReasoning =
+            Boolean(message.reasoning) ||
+            (message.timeline ?? []).some((entry) => entry.kind === 'reasoning')
           const showThinking =
-            waitingForOutput && !toolCalling && message.tools.length === 0 && !message.reasoning
+            waitingForOutput && !toolCalling && message.tools.length === 0 && !hasReasoning
           return (
             <div className="cx-msg cx-msg--assistant" key={message.id}>
               <div className="cx-assistant-head">
@@ -227,10 +251,7 @@ function Conversation({
                 {model && <span className="cx-assistant-model">{model}</span>}
               </div>
               <div className="cx-assistant-body">
-                {message.reasoning && (
-                  <ReasoningBlock text={message.reasoning} active={waitingForOutput} />
-                )}
-                <MessageBody message={message} />
+                <MessageBody message={message} streaming={isStreaming} />
                 {isStreaming && message.content !== '' && (
                   <span className="cx-caret" aria-hidden="true" />
                 )}

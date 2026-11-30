@@ -81,7 +81,10 @@ export interface FileDiff {
   hunks: DiffHunk[]
 }
 
-export type MessageTimelineEntry = { kind: 'text'; text: string } | { kind: 'tool'; toolId: string }
+export type MessageTimelineEntry =
+  | { kind: 'text'; text: string }
+  | { kind: 'reasoning'; text: string }
+  | { kind: 'tool'; toolId: string }
 
 export interface SessionMessage {
   id: string

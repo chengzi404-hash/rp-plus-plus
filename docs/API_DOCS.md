@@ -495,7 +495,10 @@ interface SessionMessage {
   diffs?: FileDiff[]
 }
 
-type MessageTimelineEntry = { kind: 'text'; text: string } | { kind: 'tool'; toolId: string }
+type MessageTimelineEntry =
+  | { kind: 'text'; text: string }
+  | { kind: 'reasoning'; text: string }
+  | { kind: 'tool'; toolId: string }
 
 interface ToolRun {
   id: string

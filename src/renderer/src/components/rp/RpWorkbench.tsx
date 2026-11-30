@@ -235,10 +235,16 @@ function Workbench({
       } else if (event.type === 'reasoning_segment') {
         const text = event.content
         updateSession(sessionId, (session) =>
-          withLastAssistant(session, (message) => ({
-            ...message,
-            reasoning: (message.reasoning ?? '') + text
-          }))
+          withLastAssistant(session, (message) => {
+            const timeline = [...(message.timeline ?? [])]
+            const last = timeline[timeline.length - 1]
+            if (last && last.kind === 'reasoning') {
+              timeline[timeline.length - 1] = { kind: 'reasoning', text: last.text + text }
+            } else {
+              timeline.push({ kind: 'reasoning', text })
+            }
+            return { ...message, timeline }
+          })
         )
       } else if (event.type === 'error') {
         const text = `⚠️ ${event.message}`
