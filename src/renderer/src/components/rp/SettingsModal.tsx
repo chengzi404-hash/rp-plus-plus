@@ -13,6 +13,7 @@ import {
   type ToolName
 } from '../../../../shared/types'
 import { useI18n } from '../../i18n'
+import Combobox from './Combobox'
 
 const PERMISSIONS: { level: PermissionLevel; label: string; desc: string }[] = [
   { level: 'read-only', label: 'permissionReadOnly', desc: 'permissionReadOnlyDesc' },
@@ -165,21 +166,22 @@ function SettingsModal({
 
           <section className="cx-section">
             <h3>{t('languageTitle')}</h3>
-            <label className="cx-field cx-field--inline">
+            <div className="cx-field cx-field--inline">
               <span>{t('languageTitle')}</span>
-              <select
+              <Combobox
+                className="cx-combo--language"
                 value={settings.locale}
-                onChange={(event) =>
-                  setSettings((prev) => ({
-                    ...prev,
-                    locale: event.target.value === 'en' ? 'en' : 'zh'
-                  }))
+                ariaLabel={t('languageTitle')}
+                placement="bottom"
+                onChange={(value) =>
+                  setSettings((prev) => ({ ...prev, locale: value === 'en' ? 'en' : 'zh' }))
                 }
-              >
-                <option value="zh">{t('languageZh')}</option>
-                <option value="en">{t('languageEn')}</option>
-              </select>
-            </label>
+                options={[
+                  { value: 'zh', label: t('languageZh') },
+                  { value: 'en', label: t('languageEn') }
+                ]}
+              />
+            </div>
           </section>
 
           <section className="cx-section">

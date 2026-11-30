@@ -229,6 +229,15 @@
   min-width: 120px;
 }
 
+.cx-combo--language .cx-combo-trigger {
+  min-width: 120px;
+}
+
+.cx-combo--language .cx-combo-popup {
+  right: 0;
+  left: auto;
+}
+
 .cx-field input:focus,
 .cx-field select:focus,
 .cx-field textarea:focus {
