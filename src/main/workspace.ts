@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process'
 import type { Dirent } from 'node:fs'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import type { CodebaseResult, FileReference, GitBranches, GitSwitchResult } from '../shared/types'
+import { DOCUMENT_EXTENSIONS, MAX_DOCUMENT_BYTES, extractDocumentText } from './documents'
 
 const execFileAsync = promisify(execFile)
 
@@ -135,7 +136,7 @@ export function listWorkspaceFiles(workspace: string): string[] {
   return files.sort((a, b) => a.localeCompare(b))
 }
 
-export function readReferences(workspace: string, paths: string[]): FileReference[] {
+export async function readReferences(workspace: string, paths: string[]): Promise<FileReference[]> {
   const root = resolve(rootFor(workspace))
   const seen = new Set<string>()
   const refs: FileReference[] = []
@@ -155,6 +156,37 @@ export function readReferences(workspace: string, paths: string[]): FileReferenc
     try {
       const stat = statSync(target)
       if (!stat.isFile()) continue
+
+      if (DOCUMENT_EXTENSIONS.has(extname(key).toLowerCase())) {
+        if (stat.size > MAX_DOCUMENT_BYTES) {
+          refs.push({
+            path: key,
+            content: '[This file is too large to parse.]',
+            truncated: false
+          })
+          continue
+        }
+
+        const extracted = (await extractDocumentText(target)).trim()
+        if (extracted.length === 0) {
+          refs.push({
+            path: key,
+            content: '[No extractable text found. The document may be scanned or empty.]',
+            truncated: false
+          })
+          continue
+        }
+
+        const limit = Math.min(extracted.length, MAX_FILE_BYTES, MAX_TOTAL_BYTES - total)
+        total += limit
+        refs.push({
+          path: key,
+          content: extracted.slice(0, limit),
+          truncated: extracted.length > limit
+        })
+        continue
+      }
+
       const buffer = readFileSync(target)
       const limit = Math.min(buffer.length, MAX_FILE_BYTES, MAX_TOTAL_BYTES - total)
       total += limit
@@ -163,8 +195,13 @@ export function readReferences(workspace: string, paths: string[]): FileReferenc
         content: buffer.subarray(0, limit).toString('utf8'),
         truncated: buffer.length > limit
       })
-    } catch {
-      // ignore unreadable files
+    } catch (error) {
+      const detail = (error instanceof Error ? error.message : String(error)).slice(0, 500)
+      refs.push({
+        path: key,
+        content: `[Could not extract text from this file: ${detail}]`,
+        truncated: false
+      })
     }
   }
 
@@ -198,6 +235,7 @@ export function searchCodebase(workspace: string, query: string): CodebaseResult
 
   for (const rel of all) {
     if (scanned >= MAX_SCAN_FILES || scannedBytes >= MAX_SCAN_BYTES) break
+    if (DOCUMENT_EXTENSIONS.has(extname(rel).toLowerCase())) continue
     const target = join(root, rel)
     let buffer: Buffer
     try {
