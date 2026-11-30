@@ -137,6 +137,8 @@ export interface Settings {
   enabledTools: ToolName[]
   activeProviderId: string | null
   activeModel: string | null
+  autoCompact: boolean
+  autoCompactThreshold: number
 }
 
 export interface AppConfig {

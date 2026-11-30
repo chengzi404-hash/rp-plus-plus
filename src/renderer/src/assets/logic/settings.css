@@ -425,3 +425,8 @@
 .cx-preset-add:hover {
   background-color: var(--cx-hover);
 }
+
+.cx-field--inline input[type='number'] {
+  width: 150px;
+  text-align: right;
+}

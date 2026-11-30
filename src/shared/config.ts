@@ -184,7 +184,9 @@ export const DEFAULT_CONFIG: AppConfig = {
     permission: 'ask',
     enabledTools: [...DEFAULT_ENABLED_TOOLS],
     activeProviderId: null,
-    activeModel: null
+    activeModel: null,
+    autoCompact: false,
+    autoCompactThreshold: 100000
   },
   todos: [],
   workspace: '',

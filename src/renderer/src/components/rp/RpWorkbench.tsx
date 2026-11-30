@@ -86,6 +86,14 @@ function withCodebase(text: string, result: CodebaseResult): string {
   return `${text}\n\n${lines.join('\n')}`
 }
 
+function estimateTokens(messages: SessionMessage[]): number {
+  let chars = 0
+  for (const message of messages) {
+    chars += message.content.length
+  }
+  return Math.ceil(chars / 4) + messages.length * 4
+}
+
 function Workbench({
   config,
   setConfig
@@ -239,6 +247,62 @@ function Workbench({
     }
   }, [config.workspace])
 
+  const compactSessionNow = useCallback(
+    async (session: Session, auto: boolean): Promise<boolean> => {
+      if (compacting || streaming || session.messages.length === 0) return false
+
+      const history: ChatMessage[] = session.messages
+        .filter((message) => message.content.trim().length > 0)
+        .map((message) => ({ role: message.role, content: message.content }))
+
+      setCompacting(true)
+      setNotice({ text: auto ? t('autoCompacting') : t('compacting') })
+      try {
+        const result = await api.compactSession(history)
+        if (!result.ok) {
+          setNotice({ text: `${t('compactFailed')}: ${result.error ?? ''}`.trim(), error: true })
+          return false
+        }
+        if (!result.summary) {
+          setNotice({ text: t('compactEmpty') })
+          return false
+        }
+
+        const summary: SessionMessage = {
+          id: nextId('a'),
+          role: 'assistant',
+          content: `${t('compactSummaryTitle')}\n\n${result.summary}`,
+          tools: []
+        }
+        const nextSession: Session = {
+          ...session,
+          messages: [summary],
+          updatedAt: Date.now(),
+          status: 'idle'
+        }
+        const next = sessionsRef.current.map((item) =>
+          item.id === nextSession.id ? nextSession : item
+        )
+        commit(next)
+        void persist({ sessions: next, activeSessionId: activeIdRef.current })
+        setNotice(auto ? null : { text: t('compactDone') })
+        return true
+      } finally {
+        setCompacting(false)
+      }
+    },
+    [compacting, streaming, commit, persist, t]
+  )
+
+  const compactSession = useCallback(async (): Promise<void> => {
+    const session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
+    if (!session || session.messages.length === 0) {
+      setNotice({ text: t('compactEmpty') })
+      return
+    }
+    await compactSessionNow(session, false)
+  }, [compactSessionNow, t])
+
   const send = useCallback(
     async (text: string): Promise<void> => {
       const trimmed = text.trim()
@@ -267,6 +331,17 @@ function Workbench({
         }
         commit([session, ...sessionsRef.current])
         activate(session.id)
+      }
+
+      if (
+        config.settings.autoCompact &&
+        session.messages.length > 1 &&
+        estimateTokens(session.messages) + Math.ceil(trimmed.length / 4) + 1000 >=
+          config.settings.autoCompactThreshold
+      ) {
+        const sessionId = session.id
+        await compactSessionNow(session, true)
+        session = sessionsRef.current.find((item) => item.id === sessionId) ?? session
       }
 
       const history: ChatMessage[] = session.messages
@@ -324,7 +399,17 @@ function Workbench({
         requestSessionId.current = null
       }
     },
-    [streaming, compacting, commit, activate, updateSession, persist]
+    [
+      streaming,
+      compacting,
+      commit,
+      activate,
+      updateSession,
+      persist,
+      compactSessionNow,
+      config.settings.autoCompact,
+      config.settings.autoCompactThreshold
+    ]
   )
 
   const respondApproval = useCallback((allow: boolean): void => {
@@ -456,53 +541,6 @@ function Workbench({
     },
     [branch, t]
   )
-
-  const compactSession = useCallback(async (): Promise<void> => {
-    const session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
-    if (!session || session.messages.length === 0) {
-      setNotice({ text: t('compactEmpty') })
-      return
-    }
-    if (compacting || streaming) return
-    const history: ChatMessage[] = session.messages
-      .filter((message) => message.content.trim().length > 0)
-      .map((message) => ({ role: message.role, content: message.content }))
-
-    setCompacting(true)
-    setNotice({ text: t('compacting') })
-    try {
-      const result = await api.compactSession(history)
-      if (!result.ok) {
-        setNotice({ text: `${t('compactFailed')}: ${result.error ?? ''}`.trim(), error: true })
-        return
-      }
-      if (!result.summary) {
-        setNotice({ text: t('compactEmpty') })
-        return
-      }
-
-      const summary: SessionMessage = {
-        id: nextId('a'),
-        role: 'assistant',
-        content: `${t('compactSummaryTitle')}\n\n${result.summary}`,
-        tools: []
-      }
-      const nextSession: Session = {
-        ...session,
-        messages: [summary],
-        updatedAt: Date.now(),
-        status: 'idle'
-      }
-      const next = sessionsRef.current.map((item) =>
-        item.id === nextSession.id ? nextSession : item
-      )
-      commit(next)
-      void persist({ sessions: next, activeSessionId: activeIdRef.current })
-      setNotice({ text: t('compactDone') })
-    } finally {
-      setCompacting(false)
-    }
-  }, [compacting, streaming, commit, persist, t])
 
   const clearSession = useCallback((): void => {
     if (streaming) return

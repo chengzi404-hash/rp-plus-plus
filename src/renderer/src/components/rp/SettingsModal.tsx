@@ -311,6 +311,40 @@ function SettingsModal({
           </section>
 
           <section className="cx-section">
+            <h3>{t('autoCompactTitle')}</h3>
+            <label className="cx-tool-toggle">
+              <input
+                type="checkbox"
+                checked={settings.autoCompact}
+                onChange={(event) =>
+                  setSettings((prev) => ({ ...prev, autoCompact: event.target.checked }))
+                }
+              />
+              <span>{t('autoCompactEnable')}</span>
+            </label>
+            <label className="cx-field cx-field--inline">
+              <span>{t('autoCompactThreshold')}</span>
+              <input
+                type="number"
+                min={1000}
+                step={1000}
+                value={settings.autoCompactThreshold}
+                disabled={!settings.autoCompact}
+                onChange={(event) => {
+                  const value = Number(event.target.value)
+                  setSettings((prev) => ({
+                    ...prev,
+                    autoCompactThreshold: Number.isFinite(value)
+                      ? Math.max(1000, Math.round(value))
+                      : prev.autoCompactThreshold
+                  }))
+                }}
+              />
+            </label>
+            <p className="cx-muted">{t('autoCompactDesc')}</p>
+          </section>
+
+          <section className="cx-section">
             <h3>{t('sessionCacheTitle')}</h3>
             <p className="cx-muted">{t('sessionCacheDesc')}</p>
             <button type="button" className="cx-btn cx-btn-danger" onClick={onClearSessions}>
