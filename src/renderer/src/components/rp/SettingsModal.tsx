@@ -3,12 +3,14 @@ import {
   CUSTOM_PROVIDER_ID,
   formatMaxCtx,
   PROVIDER_KINDS,
+  PROVIDER_PRESETS,
   TOOL_DEFINITIONS
 } from '../../../../shared/config'
 import {
   TOOL_NAMES,
   type AppConfig,
   type PermissionLevel,
+  type Provider,
   type Settings,
   type ToolName
 } from '../../../../shared/types'
@@ -22,6 +24,16 @@ const PERMISSIONS: { level: PermissionLevel; label: string; desc: string }[] = [
   { level: 'bypass', label: 'permissionBypass', desc: 'permissionBypassDesc' }
 ]
 
+function uid(): string {
+  const source = globalThis.crypto as Crypto & { randomUUID?: () => string }
+  if (source?.randomUUID) return source.randomUUID()
+  return `p-${Math.random().toString(36).slice(2)}`
+}
+
+function sameEndpoint(a: string, b: string): boolean {
+  return a.replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase()
+}
+
 function SettingsModal({
   config,
   onClose,
@@ -34,10 +46,57 @@ function SettingsModal({
   onClearSessions: () => void
 }): React.JSX.Element {
   const { t } = useI18n()
+  const [providers, setProviders] = useState<Provider[]>(() =>
+    config.providers.map((provider) => ({ ...provider, models: [...provider.models] }))
+  )
   const [settings, setSettings] = useState<Settings>(() => ({
     ...config.settings,
     enabledTools: [...config.settings.enabledTools]
   }))
+
+  const availablePresets = PROVIDER_PRESETS.filter(
+    (preset) =>
+      !providers.some(
+        (provider) =>
+          provider.id !== CUSTOM_PROVIDER_ID &&
+          provider.kind === preset.kind &&
+          sameEndpoint(provider.baseUrl, preset.baseUrl)
+      )
+  )
+
+  const addPreset = (presetId: string): void => {
+    const preset = PROVIDER_PRESETS.find((item) => item.id === presetId)
+    if (!preset) return
+    setProviders((prev) => {
+      if (
+        prev.some(
+          (provider) =>
+            provider.id !== CUSTOM_PROVIDER_ID &&
+            provider.kind === preset.kind &&
+            sameEndpoint(provider.baseUrl, preset.baseUrl)
+        )
+      ) {
+        return prev
+      }
+      return [
+        ...prev,
+        {
+          id: uid(),
+          name: preset.name,
+          kind: preset.kind,
+          baseUrl: preset.baseUrl,
+          apiKey: '',
+          models: preset.models.map((model) => ({ ...model }))
+        }
+      ]
+    })
+  }
+
+  const setApiKey = (id: string, apiKey: string): void => {
+    setProviders((prev) =>
+      prev.map((provider) => (provider.id === id ? { ...provider, apiKey } : provider))
+    )
+  }
 
   const toggleTool = (name: ToolName): void => {
     setSettings((prev) => ({
@@ -49,7 +108,21 @@ function SettingsModal({
   }
 
   const save = (): void => {
-    onSave({ settings })
+    const options = providers.flatMap((provider) =>
+      provider.models.map((model) => ({ providerId: provider.id, model: model.name }))
+    )
+    let activeProviderId = settings.activeProviderId
+    let activeModel = settings.activeModel
+    if (
+      !options.some((item) => item.providerId === activeProviderId && item.model === activeModel)
+    ) {
+      activeProviderId = options[0]?.providerId ?? null
+      activeModel = options[0]?.model ?? null
+    }
+    onSave({
+      providers,
+      settings: { ...settings, activeProviderId, activeModel }
+    })
   }
 
   return (
@@ -76,40 +149,70 @@ function SettingsModal({
           <section className="cx-section">
             <div className="cx-section-head">
               <h3>{t('providersTitle')}</h3>
+              <select
+                className="cx-preset-add"
+                value=""
+                aria-label={t('addProvider')}
+                disabled={availablePresets.length === 0}
+                onChange={(event) => addPreset(event.target.value)}
+              >
+                <option value="" disabled>
+                  {t('addProvider')}…
+                </option>
+                {availablePresets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.name}
+                  </option>
+                ))}
+              </select>
             </div>
-            {config.providers.length === 0 && <p className="cx-muted">{t('noProviders')}</p>}
-            {config.providers.map((provider) => (
-              <div className="cx-provider-card" key={provider.id}>
-                <div className="cx-provider-head">
-                  <span className="cx-provider-name">{provider.name}</span>
-                  <span className="cx-provider-tag">{PROVIDER_KINDS[provider.kind].label}</span>
-                  {provider.id === CUSTOM_PROVIDER_ID && (
-                    <span className="cx-provider-tag">{t('customProvider')}</span>
+            {providers.length === 0 && <p className="cx-muted">{t('noProviders')}</p>}
+            {providers.map((provider) => {
+              const isCustom = provider.id === CUSTOM_PROVIDER_ID
+              return (
+                <div className="cx-provider-card" key={provider.id}>
+                  <div className="cx-provider-head">
+                    <span className="cx-provider-name">{provider.name}</span>
+                    <span className="cx-provider-tag">{PROVIDER_KINDS[provider.kind].label}</span>
+                    {isCustom && <span className="cx-provider-tag">{t('customProvider')}</span>}
+                  </div>
+                  <dl className="cx-provider-meta">
+                    <div>
+                      <dt>{t('baseUrl')}</dt>
+                      <dd>{provider.baseUrl}</dd>
+                    </div>
+                    {isCustom && (
+                      <div>
+                        <dt>{t('apiKey')}</dt>
+                        <dd>{provider.apiKey ? t('apiKeyConfigured') : t('apiKeyMissing')}</dd>
+                      </div>
+                    )}
+                    <div className="cx-provider-models">
+                      <dt>{t('models')}</dt>
+                      <dd>
+                        {provider.models.map((model) => (
+                          <span className="cx-model-chip" key={model.name}>
+                            {model.name}
+                            <em>{formatMaxCtx(model.maxCtx)}</em>
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  </dl>
+                  {!isCustom && (
+                    <label className="cx-field cx-field--wide">
+                      <span>{t('apiKey')}</span>
+                      <input
+                        type="password"
+                        value={provider.apiKey}
+                        placeholder="sk-…"
+                        onChange={(event) => setApiKey(provider.id, event.target.value)}
+                      />
+                    </label>
                   )}
                 </div>
-                <dl className="cx-provider-meta">
-                  <div>
-                    <dt>{t('baseUrl')}</dt>
-                    <dd>{provider.baseUrl}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('apiKey')}</dt>
-                    <dd>{provider.apiKey ? t('apiKeyConfigured') : t('apiKeyMissing')}</dd>
-                  </div>
-                  <div className="cx-provider-models">
-                    <dt>{t('models')}</dt>
-                    <dd>
-                      {provider.models.map((model) => (
-                        <span className="cx-model-chip" key={model.name}>
-                          {model.name}
-                          <em>{formatMaxCtx(model.maxCtx)}</em>
-                        </span>
-                      ))}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            ))}
+              )
+            })}
             <p className="cx-muted">{t('providersLockedHint')}</p>
           </section>
 
