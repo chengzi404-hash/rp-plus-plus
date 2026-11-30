@@ -195,6 +195,9 @@ main (src/main/ipc.ts)
 ```ts
 type AgentEvent =
   | { type: 'assistant_segment'; content: string }
+  | { type: 'reasoning_segment'; content: string }
+  | { type: 'tool_call_streaming' }
+  | { type: 'tool_call'; calls: ToolCall[] }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }
@@ -204,7 +207,10 @@ type AgentEvent =
 
 | 事件 | 触发时机 |
 | --- | --- |
-| `assistant_segment` | 模型返回一段文本 |
+| `assistant_segment` | 模型流式返回的一段正文（增量） |
+| `reasoning_segment` | 推理模型流式返回的一段思考内容（增量） |
+| `tool_call_streaming` | 模型开始流式生成工具调用（用于显示“正在调用工具”动画） |
+| `tool_call` | 本轮工具调用参数已确定，UI 可提前显示工具条目 |
 | `tool_start` | 开始执行某个工具调用 |
 | `approval_request` | `ask` 权限下危险工具需要用户审批；须用 `respondApproval` 回应 |
 | `tool_end` | 工具执行完成（含被拒绝/失败），`diff` 仅对写/改文件有内容 |
@@ -214,7 +220,7 @@ type AgentEvent =
 ### 运行循环
 
 1. 组装历史：`system`（由当前配置生成）+ 用户传入的非 `system` 消息。
-2. 循环最多 12 轮：调用供应商 → 若有文本则推送 `assistant_segment` → 若有工具调用则逐个 `tool_start` / 门控 / 执行 / `tool_end`，并把结果写回历史，进入下一轮。
+2. 循环最多 12 轮：流式调用供应商，边收边推送 `reasoning_segment` / `assistant_segment`（工具调用开始时推送 `tool_call_streaming`）→ 有工具调用时先推送 `tool_call`，再逐个 `tool_start` / 门控 / 执行 / `tool_end`，并把结果写回历史，进入下一轮。
 3. 无工具调用时结束循环；`finally` 中必定推送 `done` 并清理控制器。
 4. `abortChat` 触发 `AbortController`，审批等待中的请求会被自动拒绝，且不再推送 `error`。
 
@@ -286,13 +292,22 @@ complete(args: CompleteArgs): Promise<ProviderResult>
 
 按 `provider.kind` 分派到 `anthropic` / `openai` / `responses` 实现。错误以抛出异常形式上抛，由调用方转换为 `error` 事件或 `CompactResult.error`。
 
+三者默认以 `stream: true` 发起请求并解析 SSE：正文、思考内容与工具调用参数分别通过 `onDelta({ content })`、`onDelta({ reasoning })`、`onDelta({ toolCall: true })` 增量回调；最终仍返回完整的 `ProviderResult` 供 Agent 写入历史。若服务端未返回 `text/event-stream`，则回退为一次性的 JSON 解析。
+
 ```ts
+interface StreamDelta {
+  content?: string
+  reasoning?: string
+  toolCall?: boolean
+}
+
 interface CompleteArgs {
   provider: Provider
   model: string
   messages: ChatMessage[]
   tools: ToolDefinition[]
   signal?: AbortSignal
+  onDelta?: (delta: StreamDelta) => void
 }
 
 interface ProviderResult {

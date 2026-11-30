@@ -92,6 +92,37 @@ function ToolLine({ tool }: { tool: ToolRun }): React.JSX.Element {
   )
 }
 
+function ReasoningBlock({ text, active }: { text: string; active: boolean }): React.JSX.Element {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(active)
+
+  return (
+    <div className={`cx-reasoning${active ? ' is-active' : ''}${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="cx-reasoning-head"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className="cx-reasoning-pulse" />
+        <span>{t('reasoningTitle')}</span>
+        <ChevronDownIcon size={13} className="cx-reasoning-chevron" />
+      </button>
+      {open && <div className="cx-reasoning-body">{text}</div>}
+    </div>
+  )
+}
+
+function ThinkingDots(): React.JSX.Element {
+  return (
+    <span className="cx-thinking-dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+}
+
 function MessageBody({ message }: { message: UIMessage }): React.JSX.Element {
   const timeline = message.timeline
 
@@ -143,10 +174,12 @@ function MessageBody({ message }: { message: UIMessage }): React.JSX.Element {
 function Conversation({
   messages,
   streaming,
+  toolCalling,
   model
 }: {
   messages: UIMessage[]
   streaming: boolean
+  toolCalling: boolean
   model: string | null
 }): React.JSX.Element {
   const { t } = useI18n()
@@ -181,6 +214,9 @@ function Conversation({
           }
 
           const isStreaming = message.id === streamingId
+          const waitingForOutput = isStreaming && message.content === ''
+          const showThinking =
+            waitingForOutput && !toolCalling && message.tools.length === 0 && !message.reasoning
           return (
             <div className="cx-msg cx-msg--assistant" key={message.id}>
               <div className="cx-assistant-head">
@@ -191,11 +227,23 @@ function Conversation({
                 {model && <span className="cx-assistant-model">{model}</span>}
               </div>
               <div className="cx-assistant-body">
+                {message.reasoning && (
+                  <ReasoningBlock text={message.reasoning} active={waitingForOutput} />
+                )}
                 <MessageBody message={message} />
-                {isStreaming && message.content === '' && message.tools.length === 0 && (
-                  <div className="cx-thinking">
-                    <span className="cx-spinner" />
+                {isStreaming && message.content !== '' && (
+                  <span className="cx-caret" aria-hidden="true" />
+                )}
+                {showThinking && (
+                  <div className="cx-thinking cx-thinking--dots">
+                    <ThinkingDots />
                     {t('thinking')}
+                  </div>
+                )}
+                {isStreaming && toolCalling && (
+                  <div className="cx-tool-calling">
+                    <ThinkingDots />
+                    {t('callingTools')}
                   </div>
                 )}
                 {!isStreaming && message.diffs && message.diffs.length > 0 && (

@@ -107,6 +107,7 @@ function Workbench({
   const [branches, setBranches] = useState<string[]>([])
   const [branch, setBranch] = useState('')
   const [compacting, setCompacting] = useState(false)
+  const [toolCalling, setToolCalling] = useState(false)
   const [notice, setNotice] = useState<ComposerNotice | null>(null)
 
   const sessionsRef = useRef(sessions)
@@ -155,21 +156,47 @@ function Workbench({
 
       if (event.type === 'tool_start') {
         const call = event.call
+        setToolCalling(false)
         updateSession(sessionId, (session) =>
-          withLastAssistant(session, (message) => ({
-            ...message,
-            tools: [
-              ...message.tools,
-              {
+          withLastAssistant(session, (message) => {
+            if (message.tools.some((tool) => tool.id === call.id)) return message
+            return {
+              ...message,
+              tools: [
+                ...message.tools,
+                {
+                  id: call.id,
+                  name: call.name,
+                  args: JSON.stringify(call.arguments),
+                  status: 'running'
+                }
+              ],
+              timeline: [...(message.timeline ?? []), { kind: 'tool' as const, toolId: call.id }]
+            }
+          })
+        )
+      } else if (event.type === 'tool_call') {
+        const calls = event.calls
+        setToolCalling(false)
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => {
+            const tools = [...message.tools]
+            const timeline = [...(message.timeline ?? [])]
+            for (const call of calls) {
+              if (tools.some((tool) => tool.id === call.id)) continue
+              tools.push({
                 id: call.id,
                 name: call.name,
                 args: JSON.stringify(call.arguments),
                 status: 'running'
-              }
-            ],
-            timeline: [...(message.timeline ?? []), { kind: 'tool' as const, toolId: call.id }]
-          }))
+              })
+              timeline.push({ kind: 'tool' as const, toolId: call.id })
+            }
+            return { ...message, tools, timeline }
+          })
         )
+      } else if (event.type === 'tool_call_streaming') {
+        setToolCalling(true)
       } else if (event.type === 'tool_end') {
         const call = event.call
         const diff = event.diff
@@ -194,10 +221,23 @@ function Workbench({
       } else if (event.type === 'assistant_segment') {
         const text = event.content
         updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => {
+            const timeline = [...(message.timeline ?? [])]
+            const last = timeline[timeline.length - 1]
+            if (last && last.kind === 'text') {
+              timeline[timeline.length - 1] = { kind: 'text', text: last.text + text }
+            } else {
+              timeline.push({ kind: 'text', text })
+            }
+            return { ...message, content: message.content + text, timeline }
+          })
+        )
+      } else if (event.type === 'reasoning_segment') {
+        const text = event.content
+        updateSession(sessionId, (session) =>
           withLastAssistant(session, (message) => ({
             ...message,
-            content: message.content ? `${message.content}\n\n${text}` : text,
-            timeline: [...(message.timeline ?? []), { kind: 'text' as const, text }]
+            reasoning: (message.reasoning ?? '') + text
           }))
         )
       } else if (event.type === 'error') {
@@ -218,6 +258,7 @@ function Workbench({
         void persist({ sessions: next, activeSessionId: activeIdRef.current })
         setApproval(null)
         setStreaming(false)
+        setToolCalling(false)
         activeRequest.current = null
         requestSessionId.current = null
       }
@@ -397,6 +438,7 @@ function Workbench({
       activeRequest.current = requestId
       requestSessionId.current = nextSession.id
       setStreaming(true)
+      setToolCalling(false)
       try {
         await api.sendChat(requestId, history)
       } catch (error) {
@@ -637,6 +679,7 @@ function Workbench({
           <Conversation
             messages={messages}
             streaming={streaming}
+            toolCalling={toolCalling}
             model={config.settings.activeModel}
           />
           <ApprovalBar

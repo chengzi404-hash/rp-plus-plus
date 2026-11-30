@@ -88,6 +88,7 @@ export interface SessionMessage {
   role: 'user' | 'assistant'
   content: string
   tools: ToolRun[]
+  reasoning?: string
   timeline?: MessageTimelineEntry[]
   diffs?: FileDiff[]
 }
@@ -187,12 +188,19 @@ export interface ToolDefinition {
   dangerous: boolean
 }
 
+export interface StreamDelta {
+  content?: string
+  reasoning?: string
+  toolCall?: boolean
+}
+
 export interface CompleteArgs {
   provider: Provider
   model: string
   messages: ChatMessage[]
   tools: ToolDefinition[]
   signal?: AbortSignal
+  onDelta?: (delta: StreamDelta) => void
 }
 
 export interface ProviderResult {
@@ -202,6 +210,9 @@ export interface ProviderResult {
 
 export type AgentEvent =
   | { type: 'assistant_segment'; content: string }
+  | { type: 'reasoning_segment'; content: string }
+  | { type: 'tool_call_streaming' }
+  | { type: 'tool_call'; calls: ToolCall[] }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }

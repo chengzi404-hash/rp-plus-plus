@@ -140,6 +140,20 @@
   color: var(--cx-text-3);
 }
 
+.cx-tool-line--running .cx-tool-line-label {
+  animation: cx-tool-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes cx-tool-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 .cx-tool-line--failed .cx-tool-line-icon {
   color: var(--cx-red);
 }

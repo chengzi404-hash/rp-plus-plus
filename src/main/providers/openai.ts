@@ -1,4 +1,5 @@
 import type { CompleteArgs, ProviderResult, ToolCall, ToolName } from '../../shared/types'
+import { isEventStream, parseArguments, readSse } from './stream'
 
 type WireMessage = Record<string, unknown>
 
@@ -7,6 +8,21 @@ interface OpenAIResponse {
     message?: {
       content?: string | null
       tool_calls?: {
+        id?: string
+        function?: { name?: string; arguments?: string }
+      }[]
+    }
+  }[]
+}
+
+interface OpenAIChunk {
+  choices?: {
+    delta?: {
+      content?: string | null
+      reasoning_content?: string | null
+      reasoning?: string | null
+      tool_calls?: {
+        index?: number
         id?: string
         function?: { name?: string; arguments?: string }
       }[]
@@ -34,8 +50,32 @@ function buildMessages(messages: CompleteArgs['messages']): WireMessage[] {
   })
 }
 
+function toToolCalls(calls: { id?: string; name?: string; arguments?: string }[]): ToolCall[] {
+  return calls
+    .filter((call) => call.name)
+    .map((call, index) => ({
+      id: call.id ?? `tool_${index}`,
+      name: call.name as ToolName,
+      arguments: parseArguments(call.arguments)
+    }))
+}
+
+function parseJson(data: OpenAIResponse): ProviderResult {
+  const message = data.choices?.[0]?.message
+  return {
+    content: message?.content ?? '',
+    toolCalls: toToolCalls(
+      (message?.tool_calls ?? []).map((call) => ({
+        id: call.id,
+        name: call.function?.name,
+        arguments: call.function?.arguments
+      }))
+    )
+  }
+}
+
 export async function openaiComplete(args: CompleteArgs): Promise<ProviderResult> {
-  const { provider, model, messages, tools, signal } = args
+  const { provider, model, messages, tools, signal, onDelta } = args
   const endpoint = `${provider.baseUrl.replace(/\/$/, '')}/chat/completions`
 
   const response = await fetch(endpoint, {
@@ -56,7 +96,8 @@ export async function openaiComplete(args: CompleteArgs): Promise<ProviderResult
           parameters: tool.parameters
         }
       })),
-      tool_choice: 'auto'
+      tool_choice: 'auto',
+      stream: true
     })
   })
 
@@ -65,21 +106,51 @@ export async function openaiComplete(args: CompleteArgs): Promise<ProviderResult
     throw new Error(`OpenAI error ${response.status}: ${body.slice(0, 500)}`)
   }
 
-  const data = (await response.json()) as OpenAIResponse
-  const message = data.choices?.[0]?.message
-  const content = message?.content ?? ''
-  const toolCalls: ToolCall[] = (message?.tool_calls ?? []).map((call, index) => {
-    let parsed: Record<string, unknown>
+  if (!isEventStream(response)) {
+    const result = parseJson((await response.json()) as OpenAIResponse)
+    if (result.content) onDelta?.({ content: result.content })
+    return result
+  }
+
+  let content = ''
+  const calls = new Map<number, { id?: string; name?: string; arguments: string }>()
+  let announcedToolCall = false
+
+  await readSse(response, (data) => {
+    if (data === '[DONE]') return
+    let chunk: OpenAIChunk
     try {
-      parsed = JSON.parse(call.function?.arguments ?? '{}') as Record<string, unknown>
+      chunk = JSON.parse(data) as OpenAIChunk
     } catch {
-      parsed = {}
+      return
     }
-    return {
-      id: call.id ?? `tool_${index}`,
-      name: (call.function?.name ?? '') as ToolName,
-      arguments: parsed
+    const delta = chunk.choices?.[0]?.delta
+    if (!delta) return
+
+    const reasoning = delta.reasoning_content ?? delta.reasoning
+    if (reasoning) onDelta?.({ reasoning })
+
+    if (delta.content) {
+      content += delta.content
+      onDelta?.({ content: delta.content })
+    }
+
+    for (const call of delta.tool_calls ?? []) {
+      if (!announcedToolCall) {
+        announcedToolCall = true
+        onDelta?.({ toolCall: true })
+      }
+      const index = call.index ?? 0
+      const entry = calls.get(index) ?? { arguments: '' }
+      if (call.id) entry.id = call.id
+      if (call.function?.name) entry.name = call.function.name
+      if (call.function?.arguments) entry.arguments += call.function.arguments
+      calls.set(index, entry)
     }
   })
-  return { content, toolCalls }
+
+  return {
+    content,
+    toolCalls: toToolCalls([...calls.values()])
+  }
 }

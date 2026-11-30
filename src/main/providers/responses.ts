@@ -1,4 +1,5 @@
 import type { CompleteArgs, ProviderResult, ToolCall, ToolName } from '../../shared/types'
+import { isEventStream, parseArguments, readSse } from './stream'
 
 type WireItem = Record<string, unknown>
 
@@ -11,6 +12,14 @@ interface ResponsesResponse {
     name?: string
     arguments?: string
   }[]
+}
+
+interface ResponsesStreamEvent {
+  type?: string
+  delta?: string
+  arguments?: string
+  item_id?: string
+  item?: { type?: string; call_id?: string; id?: string; name?: string; arguments?: string }
 }
 
 function buildInput(messages: CompleteArgs['messages']): WireItem[] {
@@ -39,8 +48,27 @@ function buildInput(messages: CompleteArgs['messages']): WireItem[] {
   return input
 }
 
+function parseJson(data: ResponsesResponse): ProviderResult {
+  let content = ''
+  const toolCalls: ToolCall[] = []
+  for (const [index, item] of (data.output ?? []).entries()) {
+    if (item.type === 'message') {
+      for (const part of item.content ?? []) {
+        if (part.type === 'output_text' && part.text) content += part.text
+      }
+    } else if (item.type === 'function_call' && item.name) {
+      toolCalls.push({
+        id: item.call_id ?? item.id ?? `tool_${index}`,
+        name: item.name as ToolName,
+        arguments: parseArguments(item.arguments)
+      })
+    }
+  }
+  return { content, toolCalls }
+}
+
 export async function responsesComplete(args: CompleteArgs): Promise<ProviderResult> {
-  const { provider, model, messages, tools, signal } = args
+  const { provider, model, messages, tools, signal, onDelta } = args
   const endpoint = `${provider.baseUrl.replace(/\/$/, '')}/responses`
 
   const response = await fetch(endpoint, {
@@ -58,7 +86,8 @@ export async function responsesComplete(args: CompleteArgs): Promise<ProviderRes
         name: tool.name,
         description: tool.description,
         parameters: tool.parameters
-      }))
+      })),
+      stream: true
     })
   })
 
@@ -67,27 +96,88 @@ export async function responsesComplete(args: CompleteArgs): Promise<ProviderRes
     throw new Error(`Responses error ${response.status}: ${body.slice(0, 500)}`)
   }
 
-  const data = (await response.json()) as ResponsesResponse
-  let content = ''
-  const toolCalls: ToolCall[] = []
-  for (const [index, item] of (data.output ?? []).entries()) {
-    if (item.type === 'message') {
-      for (const part of item.content ?? []) {
-        if (part.type === 'output_text' && part.text) content += part.text
-      }
-    } else if (item.type === 'function_call' && item.name) {
-      let parsed: Record<string, unknown>
-      try {
-        parsed = JSON.parse(item.arguments ?? '{}') as Record<string, unknown>
-      } catch {
-        parsed = {}
-      }
-      toolCalls.push({
-        id: item.call_id ?? item.id ?? `tool_${index}`,
-        name: item.name as ToolName,
-        arguments: parsed
-      })
-    }
+  if (!isEventStream(response)) {
+    const result = parseJson((await response.json()) as ResponsesResponse)
+    if (result.content) onDelta?.({ content: result.content })
+    return result
   }
+
+  let content = ''
+  let announcedToolCall = false
+  const calls = new Map<string, { id?: string; name?: string; arguments: string }>()
+
+  await readSse(response, (data) => {
+    let event: ResponsesStreamEvent
+    try {
+      event = JSON.parse(data) as ResponsesStreamEvent
+    } catch {
+      return
+    }
+    const type = event.type ?? ''
+
+    if (type === 'response.output_text.delta' && event.delta) {
+      content += event.delta
+      onDelta?.({ content: event.delta })
+      return
+    }
+
+    if (type.includes('reasoning') && type.endsWith('.delta') && event.delta) {
+      onDelta?.({ reasoning: event.delta })
+      return
+    }
+
+    if (type === 'response.output_item.added' && event.item?.type === 'function_call') {
+      if (!announcedToolCall) {
+        announcedToolCall = true
+        onDelta?.({ toolCall: true })
+      }
+      const item = event.item
+      const key = item.id ?? item.call_id ?? `tool_${calls.size}`
+      calls.set(key, { id: item.call_id ?? item.id, name: item.name, arguments: '' })
+      return
+    }
+
+    if (type === 'response.function_call_arguments.delta' && event.item_id) {
+      const entry = calls.get(event.item_id) ?? { arguments: '' }
+      entry.arguments += event.delta ?? ''
+      calls.set(event.item_id, entry)
+      return
+    }
+
+    if (type === 'response.function_call_arguments.done' && event.item_id) {
+      const full = event.arguments ?? event.delta
+      if (full) {
+        const entry = calls.get(event.item_id) ?? { arguments: '' }
+        entry.arguments = full
+        calls.set(event.item_id, entry)
+      }
+      return
+    }
+
+    if (type === 'response.output_item.done' && event.item?.type === 'function_call') {
+      const item = event.item
+      const key = item.id ?? item.call_id ?? ''
+      const entry = calls.get(key)
+      if (entry) {
+        if (item.name) entry.name = item.name
+        if (item.arguments) entry.arguments = item.arguments
+      } else if (item.name) {
+        calls.set(key || `tool_${calls.size}`, {
+          id: item.call_id ?? item.id,
+          name: item.name,
+          arguments: item.arguments ?? ''
+        })
+      }
+    }
+  })
+
+  const toolCalls: ToolCall[] = [...calls.values()]
+    .filter((call) => call.name)
+    .map((call, index) => ({
+      id: call.id ?? `tool_${index}`,
+      name: call.name as ToolName,
+      arguments: parseArguments(call.arguments)
+    }))
+
   return { content, toolCalls }
 }

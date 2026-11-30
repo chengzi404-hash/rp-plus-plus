@@ -101,14 +101,16 @@ export async function runAgent(
         model,
         messages: history,
         tools,
-        signal: controller.signal
+        signal: controller.signal,
+        onDelta: (delta) => {
+          if (delta.reasoning) emit({ type: 'reasoning_segment', content: delta.reasoning })
+          if (delta.content) emit({ type: 'assistant_segment', content: delta.content })
+          if (delta.toolCall) emit({ type: 'tool_call_streaming' })
+        }
       })
 
-      if (result.content) {
-        emit({ type: 'assistant_segment', content: result.content })
-      }
-
       if (result.toolCalls.length > 0) {
+        emit({ type: 'tool_call', calls: result.toolCalls })
         history.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls })
         for (const call of result.toolCalls) {
           emit({ type: 'tool_start', call })
