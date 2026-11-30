@@ -6,6 +6,7 @@ import { ArrowUpIcon, FileIcon, GitBranchIcon, PaperclipIcon, PlusIcon, SparkIco
 import Combobox from './Combobox'
 import { SLASH_COMMANDS } from './commands'
 import { useI18n } from '../../i18n'
+import { formatMaxCtx } from '../../../../shared/config'
 import { api } from '../../api'
 import type { PermissionLevel } from '../../../../shared/types'
 import type { ComposerNotice, ModelOption } from './types'
@@ -373,7 +374,8 @@ function Composer(props: ComposerProps): React.JSX.Element {
               options={props.models.map((item) => ({
                 value: `${item.providerId}::${item.model}`,
                 label: item.model,
-                group: item.providerName
+                group: item.providerName,
+                hint: formatMaxCtx(item.maxCtx)
               }))}
             />
           </div>

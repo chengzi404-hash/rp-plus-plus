@@ -17,13 +17,26 @@ export const TOOL_NAMES = [
 
 export type ToolName = (typeof TOOL_NAMES)[number]
 
+export interface ProviderModel {
+  name: string
+  maxCtx: number
+}
+
 export interface Provider {
   id: string
   name: string
   kind: ProviderKind
   baseUrl: string
   apiKey: string
-  models: string[]
+  models: ProviderModel[]
+}
+
+export interface CustomApiConfig {
+  apiKey: string
+  endpoint: string
+  protocol: ProviderKind
+  model: string
+  maxCtx: number
 }
 
 export type TodoStatus = 'pending' | 'in_progress' | 'completed'
@@ -143,6 +156,7 @@ export interface Settings {
 
 export interface AppConfig {
   providers: Provider[]
+  customApi: CustomApiConfig | null
   settings: Settings
   workspace: string
   todos: Todo[]

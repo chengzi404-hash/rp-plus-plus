@@ -112,6 +112,75 @@
   background: var(--cx-panel);
 }
 
+.cx-provider-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cx-provider-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cx-text);
+}
+
+.cx-provider-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--cx-border);
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--cx-text-2);
+}
+
+.cx-provider-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.cx-provider-meta > div {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.cx-provider-meta dt {
+  flex: 0 0 72px;
+  color: var(--cx-text-3);
+}
+
+.cx-provider-meta dd {
+  margin: 0;
+  color: var(--cx-text-2);
+  overflow-wrap: anywhere;
+}
+
+.cx-provider-models dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cx-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 7px;
+  background: var(--cx-bg);
+  font-size: 11.5px;
+  color: var(--cx-text);
+}
+
+.cx-model-chip em {
+  font-size: 10px;
+  font-style: normal;
+  color: var(--cx-text-3);
+}
+
 .cx-provider-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -22,6 +22,7 @@ export interface ModelOption {
   providerId: string
   providerName: string
   model: string
+  maxCtx: number
 }
 
 export interface ComposerNotice {

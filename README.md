@@ -19,7 +19,8 @@
 
 ## 功能特性
 
-- **多模型供应商**：内置 OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot 预设，也支持自定义 Base URL、协议与模型列表。
+- **受限供应商**：仅允许使用白名单内置 Provider（OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot），并可通过环境变量或 `settings.json` 配置一个自定义 Provider 作为兜底；Provider 定义在界面中只读，不可随意新增或修改。
+- **模型上下文**：每个模型都带有 `maxCtx`（上下文窗口），自动压缩阈值会按当前模型的 `maxCtx` 收窄。
 - **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`，单次任务最多 12 轮工具循环。
 - **权限控制**：`只读`、`询问`、`自动`、`绕过` 四档权限。危险操作在 `询问` 模式下通过输入框上方的审批条确认，而非系统弹窗。
 - **工作区与会话**：选择本地目录作为工作区；会话按工作区隔离保存，可新建、切换、删除，并支持 JSON 导入/导出。
@@ -97,7 +98,7 @@ npm run prod         # Windows 生产构建
 
 ## 使用说明
 
-1. 打开 **设置**，添加 Provider、填写 API Key，并选择模型。
+1. 通过 `settings.json`（`providers` 白名单内置 Provider，需含 `apiKey`）或自定义 Provider 的环境变量 / `customApi` 字段完成配置；设置界面中的 Provider 仅供查看。然后在输入框下方选择模型。
 2. 在顶栏或侧边栏选择工作区目录；文件与命令工具默认在该目录执行。
 3. 在输入框中描述任务，可按需切换：
    - **权限**：只读 / 询问 / 自动 / 绕过。
@@ -144,11 +145,45 @@ npm run prod         # Windows 生产构建
 应用配置保存在**启动目录下的 `settings.json`**（通常即项目根目录），包括：
 
 - Providers 与 API Key
+- 自定义 Provider 配置（`customApi`）
 - 权限、语言、已启用工具、模型选择
 - 自动压缩开关与阈值
 - 当前工作区、待办、当前会话 ID
 
 > `settings.json` 含 API Key，仓库已默认将其加入 `.gitignore`。
+
+### Provider 白名单与自定义 Provider
+
+应用只允许使用两类 Provider：
+
+1. **白名单内置 Provider**：`kind` 与 `baseUrl` 必须匹配内置预设（见 `src/shared/config.ts` 的 `PROVIDER_PRESETS`）。Provider 的名称、协议、Base URL、模型与 `maxCtx` 在设置界面中只读；模型与 `maxCtx` 每次都从 `PROVIDER_PRESETS` 自动派生，修改 `config.ts` 后界面与模型列表会随之更新。
+2. **自定义 Provider**：当内置 Provider 不可用时，可通过以下任一方式配置，二者同时存在时 `settings.json` 优先、环境变量补齐缺失字段：
+
+   - 环境变量：
+
+     ```bash
+     CUSTOM_API_KEY=sk-...
+     CUSTOM_API_ENDPOINT=https://api.example.com/v1
+     CUSTOM_API_PROTOCOL=openai   # anthropic | openai | responses
+     CUSTOM_MODEL=example-model
+     CUSTOM_MAX_CTX=128000
+     ```
+
+   - `settings.json` 中的 `customApi` 字段：
+
+     ```json
+     {
+       "customApi": {
+         "apiKey": "sk-...",
+         "endpoint": "https://api.example.com/v1",
+         "protocol": "openai",
+         "model": "example-model",
+         "maxCtx": 128000
+       }
+     }
+     ```
+
+未匹配白名单且未配置自定义 Provider 时，请求会被拒绝并提示配置 `CUSTOM_API_*`。
 
 ### 会话
 

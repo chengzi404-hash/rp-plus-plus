@@ -333,11 +333,20 @@ function Workbench({
         activate(session.id)
       }
 
+      const activeProvider = config.providers.find(
+        (provider) => provider.id === config.settings.activeProviderId
+      )
+      const activeMaxCtx = activeProvider?.models.find(
+        (model) => model.name === config.settings.activeModel
+      )?.maxCtx
+      const compactThreshold = activeMaxCtx
+        ? Math.min(config.settings.autoCompactThreshold, activeMaxCtx)
+        : config.settings.autoCompactThreshold
+
       if (
         config.settings.autoCompact &&
         session.messages.length > 1 &&
-        estimateTokens(session.messages) + Math.ceil(trimmed.length / 4) + 1000 >=
-          config.settings.autoCompactThreshold
+        estimateTokens(session.messages) + Math.ceil(trimmed.length / 4) + 1000 >= compactThreshold
       ) {
         const sessionId = session.id
         await compactSessionNow(session, true)
@@ -408,7 +417,10 @@ function Workbench({
       persist,
       compactSessionNow,
       config.settings.autoCompact,
-      config.settings.autoCompactThreshold
+      config.settings.autoCompactThreshold,
+      config.settings.activeProviderId,
+      config.settings.activeModel,
+      config.providers
     ]
   )
 
@@ -468,7 +480,8 @@ function Workbench({
     provider.models.map((model) => ({
       providerId: provider.id,
       providerName: provider.name,
-      model
+      model: model.name,
+      maxCtx: model.maxCtx
     }))
   )
   const canSend = models.length > 0 && hasBridge

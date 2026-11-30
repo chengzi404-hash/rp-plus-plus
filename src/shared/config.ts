@@ -1,7 +1,9 @@
 import {
   TOOL_NAMES,
   type AppConfig,
+  type Provider,
   type ProviderKind,
+  type ProviderModel,
   type ToolDefinition,
   type ToolName
 } from './types'
@@ -28,8 +30,12 @@ export interface ProviderPreset {
   name: string
   kind: ProviderKind
   baseUrl: string
-  models: string[]
+  models: ProviderModel[]
 }
+
+export const CUSTOM_PROVIDER_ID = 'custom'
+
+export const DEFAULT_MODEL_MAX_CTX = 128000
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
@@ -37,37 +43,116 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     name: 'OpenAI',
     kind: 'openai',
     baseUrl: 'https://api.openai.com/v1',
-    models: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']
+    models: [
+      { name: 'gpt-6.2-astra', maxCtx: 400000 },
+      { name: 'gpt-6.2-sol', maxCtx: 200000 },
+      { name: 'gpt-6.1-terra', maxCtx: 128000 },
+      { name: 'gpt-6-luna', maxCtx: 128000 }
+    ]
   },
   {
     id: 'openai-responses',
     name: 'OpenAI (Responses)',
     kind: 'responses',
     baseUrl: 'https://api.openai.com/v1',
-    models: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']
+    models: [
+      { name: 'gpt-6.2-astra', maxCtx: 400000 },
+      { name: 'gpt-6.2-sol', maxCtx: 200000 },
+      { name: 'gpt-6.1-terra', maxCtx: 128000 },
+      { name: 'gpt-6-luna', maxCtx: 128000 }
+    ]
   },
   {
     id: 'anthropic',
     name: 'Anthropic',
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
-    models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2']
+    models: [
+      { name: 'claude-sonnet-5-5', maxCtx: 200000 },
+      { name: 'claude-opus-5-5', maxCtx: 200000 },
+      { name: 'claude-haiku-5-5', maxCtx: 200000 },
+      { name: 'claude-fable-5-2', maxCtx: 200000 }
+    ]
   },
   {
     id: 'deepseek',
     name: 'DeepSeek',
     kind: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
-    models: ['deepseek-flash', 'deepseek-v4-pro']
+    models: [
+      { name: 'deepseek-flash', maxCtx: 128000 },
+      { name: 'deepseek-v4-pro', maxCtx: 128000 }
+    ]
   },
   {
     id: 'moonshot',
     name: 'Moonshot AI',
     kind: 'openai',
     baseUrl: 'https://api.moonshot.cn/v1',
-    models: ['kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed', 'kimi-k3']
+    models: [
+      { name: 'kimi-k3.1-pro', maxCtx: 256000 },
+      { name: 'kimi-k3.1-pro-highspeed', maxCtx: 256000 },
+      { name: 'kimi-k3', maxCtx: 128000 }
+    ]
   }
 ]
+
+function normalizeBaseUrl(url: string): string {
+  return url.trim().replace(/\/+$/, '').toLowerCase()
+}
+
+export function findPreset(kind: ProviderKind, baseUrl: string): ProviderPreset | undefined {
+  const target = normalizeBaseUrl(baseUrl)
+  return PROVIDER_PRESETS.find(
+    (preset) => preset.kind === kind && normalizeBaseUrl(preset.baseUrl) === target
+  )
+}
+
+export function isBuiltinProvider(provider: Pick<Provider, 'kind' | 'baseUrl'>): boolean {
+  return Boolean(findPreset(provider.kind, provider.baseUrl))
+}
+
+export function isProviderAllowed(provider: Pick<Provider, 'id' | 'kind' | 'baseUrl'>): boolean {
+  return provider.id === CUSTOM_PROVIDER_ID || isBuiltinProvider(provider)
+}
+
+export function normalizeProviderModels(
+  kind: ProviderKind,
+  baseUrl: string,
+  models: unknown
+): ProviderModel[] {
+  if (!Array.isArray(models)) return []
+  const preset = findPreset(kind, baseUrl)
+  const out: ProviderModel[] = []
+  const seen = new Set<string>()
+  for (const entry of models) {
+    let name = ''
+    let maxCtx: number | undefined
+    if (typeof entry === 'string') {
+      name = entry.trim()
+    } else if (entry && typeof entry === 'object') {
+      const record = entry as { name?: unknown; maxCtx?: unknown }
+      name = typeof record.name === 'string' ? record.name.trim() : ''
+      if (typeof record.maxCtx === 'number' && record.maxCtx > 0) {
+        maxCtx = Math.round(record.maxCtx)
+      }
+    }
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    const presetMax = preset?.models.find((model) => model.name === name)?.maxCtx
+    out.push({ name, maxCtx: maxCtx ?? presetMax ?? DEFAULT_MODEL_MAX_CTX })
+  }
+  return out
+}
+
+export function formatMaxCtx(maxCtx: number): string {
+  if (!Number.isFinite(maxCtx) || maxCtx <= 0) return ''
+  if (maxCtx >= 1000) {
+    const value = maxCtx / 1000
+    return `${Number.isInteger(value) ? value : value.toFixed(1)}K`
+  }
+  return String(maxCtx)
+}
 
 export const DEFAULT_ENABLED_TOOLS: ToolName[] = [...TOOL_NAMES]
 
@@ -179,6 +264,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
 
 export const DEFAULT_CONFIG: AppConfig = {
   providers: [],
+  customApi: null,
   settings: {
     locale: 'zh',
     permission: 'ask',

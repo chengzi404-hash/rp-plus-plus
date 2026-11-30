@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { PROVIDER_KINDS, PROVIDER_PRESETS, TOOL_DEFINITIONS } from '../../../../shared/config'
+import {
+  CUSTOM_PROVIDER_ID,
+  formatMaxCtx,
+  PROVIDER_KINDS,
+  TOOL_DEFINITIONS
+} from '../../../../shared/config'
 import {
   TOOL_NAMES,
   type AppConfig,
   type PermissionLevel,
-  type Provider,
-  type ProviderKind,
   type Settings,
   type ToolName
 } from '../../../../shared/types'
@@ -17,23 +20,6 @@ const PERMISSIONS: { level: PermissionLevel; label: string; desc: string }[] = [
   { level: 'auto', label: 'permissionAuto', desc: 'permissionAutoDesc' },
   { level: 'bypass', label: 'permissionBypass', desc: 'permissionBypassDesc' }
 ]
-
-function uid(): string {
-  const source = globalThis.crypto as Crypto & { randomUUID?: () => string }
-  if (source?.randomUUID) return source.randomUUID()
-  return `p-${Math.random().toString(36).slice(2)}`
-}
-
-function makeProvider(kind: ProviderKind): Provider {
-  return {
-    id: uid(),
-    name: PROVIDER_KINDS[kind].label,
-    kind,
-    baseUrl: PROVIDER_KINDS[kind].baseUrl,
-    apiKey: '',
-    models: []
-  }
-}
 
 function SettingsModal({
   config,
@@ -47,38 +33,10 @@ function SettingsModal({
   onClearSessions: () => void
 }): React.JSX.Element {
   const { t } = useI18n()
-  const [providers, setProviders] = useState<Provider[]>(() =>
-    config.providers.map((provider) => ({ ...provider, models: [...provider.models] }))
-  )
   const [settings, setSettings] = useState<Settings>(() => ({
     ...config.settings,
     enabledTools: [...config.settings.enabledTools]
   }))
-
-  const patchProvider = (id: string, patch: Partial<Provider>): void => {
-    setProviders((prev) =>
-      prev.map((provider) => (provider.id === id ? { ...provider, ...patch } : provider))
-    )
-  }
-
-  const removeProvider = (id: string): void => {
-    setProviders((prev) => prev.filter((provider) => provider.id !== id))
-  }
-
-  const changeKind = (id: string, kind: ProviderKind): void => {
-    setProviders((prev) =>
-      prev.map((provider) =>
-        provider.id === id
-          ? {
-              ...provider,
-              kind,
-              baseUrl: PROVIDER_KINDS[kind].baseUrl,
-              name: provider.name || PROVIDER_KINDS[kind].label
-            }
-          : provider
-      )
-    )
-  }
 
   const toggleTool = (name: ToolName): void => {
     setSettings((prev) => ({
@@ -89,44 +47,8 @@ function SettingsModal({
     }))
   }
 
-  const addPreset = (presetId: string): void => {
-    if (presetId === 'custom') {
-      setProviders((prev) => [...prev, makeProvider('openai')])
-      return
-    }
-    const preset = PROVIDER_PRESETS.find((item) => item.id === presetId)
-    if (!preset) return
-    setProviders((prev) => [
-      ...prev,
-      {
-        id: uid(),
-        name: preset.name,
-        kind: preset.kind,
-        baseUrl: preset.baseUrl,
-        apiKey: '',
-        models: [...preset.models]
-      }
-    ])
-  }
-
   const save = (): void => {
-    const cleaned = providers.map((provider) => ({
-      ...provider,
-      name: provider.name.trim() || PROVIDER_KINDS[provider.kind].label,
-      models: provider.models.map((model) => model.trim()).filter(Boolean)
-    }))
-    const options = cleaned.flatMap((provider) =>
-      provider.models.map((model) => ({ providerId: provider.id, model }))
-    )
-    let activeProviderId = settings.activeProviderId
-    let activeModel = settings.activeModel
-    if (
-      !options.some((item) => item.providerId === activeProviderId && item.model === activeModel)
-    ) {
-      activeProviderId = options[0]?.providerId ?? null
-      activeModel = options[0]?.model ?? null
-    }
-    onSave({ providers: cleaned, settings: { ...settings, activeProviderId, activeModel } })
+    onSave({ settings })
   }
 
   return (
@@ -153,91 +75,41 @@ function SettingsModal({
           <section className="cx-section">
             <div className="cx-section-head">
               <h3>{t('providersTitle')}</h3>
-              <select
-                className="cx-preset-add"
-                value=""
-                aria-label={t('addProvider')}
-                onChange={(event) => addPreset(event.target.value)}
-              >
-                <option value="" disabled>
-                  {t('addProvider')}…
-                </option>
-                {PROVIDER_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.name}
-                  </option>
-                ))}
-                <option value="custom">{t('customProvider')}</option>
-              </select>
             </div>
-            {providers.length === 0 && <p className="cx-muted">{t('noProviders')}</p>}
-            {providers.map((provider) => (
+            {config.providers.length === 0 && <p className="cx-muted">{t('noProviders')}</p>}
+            {config.providers.map((provider) => (
               <div className="cx-provider-card" key={provider.id}>
-                <div className="cx-provider-grid">
-                  <label className="cx-field">
-                    <span>{t('providerName')}</span>
-                    <input
-                      value={provider.name}
-                      onChange={(event) => patchProvider(provider.id, { name: event.target.value })}
-                    />
-                  </label>
-                  <label className="cx-field">
-                    <span>{t('providerKind')}</span>
-                    <select
-                      value={provider.kind}
-                      onChange={(event) =>
-                        changeKind(provider.id, event.target.value as ProviderKind)
-                      }
-                    >
-                      {(Object.keys(PROVIDER_KINDS) as ProviderKind[]).map((kind) => (
-                        <option key={kind} value={kind}>
-                          {PROVIDER_KINDS[kind].label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="cx-field cx-field--wide">
-                    <span>{t('baseUrl')}</span>
-                    <input
-                      value={provider.baseUrl}
-                      onChange={(event) =>
-                        patchProvider(provider.id, { baseUrl: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label className="cx-field cx-field--wide">
-                    <span>{t('apiKey')}</span>
-                    <input
-                      type="password"
-                      value={provider.apiKey}
-                      placeholder="sk-…"
-                      onChange={(event) =>
-                        patchProvider(provider.id, { apiKey: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label className="cx-field cx-field--wide">
-                    <span>
-                      {t('models')} <em className="cx-hint">{t('modelsHint')}</em>
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={provider.models.join('\n')}
-                      onChange={(event) =>
-                        patchProvider(provider.id, { models: event.target.value.split('\n') })
-                      }
-                    />
-                  </label>
+                <div className="cx-provider-head">
+                  <span className="cx-provider-name">{provider.name}</span>
+                  <span className="cx-provider-tag">{PROVIDER_KINDS[provider.kind].label}</span>
+                  {provider.id === CUSTOM_PROVIDER_ID && (
+                    <span className="cx-provider-tag">{t('customProvider')}</span>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  className="cx-btn cx-btn-danger"
-                  onClick={() => removeProvider(provider.id)}
-                >
-                  {t('remove')}
-                </button>
+                <dl className="cx-provider-meta">
+                  <div>
+                    <dt>{t('baseUrl')}</dt>
+                    <dd>{provider.baseUrl}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('apiKey')}</dt>
+                    <dd>{provider.apiKey ? t('apiKeyConfigured') : t('apiKeyMissing')}</dd>
+                  </div>
+                  <div className="cx-provider-models">
+                    <dt>{t('models')}</dt>
+                    <dd>
+                      {provider.models.map((model) => (
+                        <span className="cx-model-chip" key={model.name}>
+                          {model.name}
+                          <em>{formatMaxCtx(model.maxCtx)}</em>
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                </dl>
               </div>
             ))}
+            <p className="cx-muted">{t('providersLockedHint')}</p>
           </section>
 
           <section className="cx-section">

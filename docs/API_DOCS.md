@@ -335,7 +335,26 @@ interface ProviderResult {
 
 ### 7.4 供应商预设
 
-`PROVIDER_PRESETS` 提供开箱即用配置（`id`、`name`、`kind`、`baseUrl`、`models`）：OpenAI、OpenAI (Responses)、Anthropic、DeepSeek、Moonshot AI。用户也可自定义 `Provider` 并添加模型列表。
+`PROVIDER_PRESETS` 提供开箱即用配置（`id`、`name`、`kind`、`baseUrl`、`models`）：OpenAI、OpenAI (Responses)、Anthropic、DeepSeek、Moonshot AI。每个预设模型都带 `maxCtx`（上下文窗口）。
+
+白名单内置 Provider 的 `models` 与 `maxCtx` 以 `PROVIDER_PRESETS` 为唯一来源：每次加载/更新时都会从预设重新派生，`settings.json` 中该 Provider 的 `models` 会被忽略并覆盖。因此修改 `config.ts` 的预设后，设置界面与模型列表会自动更新。`settings.json` 的 `models` 仅对非预设 Provider 生效（这些 Provider 会被白名单过滤）。
+
+### 7.5 供应商白名单与自定义 Provider
+
+应用仅允许两类 Provider，其余在加载时被过滤、请求时被 `complete()` 拒绝：
+
+1. **白名单内置 Provider**：`kind` 与归一化后的 `baseUrl` 必须匹配某个 `PROVIDER_PRESETS` 项（`isBuiltinProvider`）。
+2. **自定义 Provider**：`id === 'custom'`（`CUSTOM_PROVIDER_ID`），由 `settings.json` 的 `customApi` 或以下环境变量生成，`settings.json` 字段优先、环境变量补齐缺失值：
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `CUSTOM_API_KEY` | API Key |
+| `CUSTOM_API_ENDPOINT` | Base URL |
+| `CUSTOM_API_PROTOCOL` | `anthropic` / `openai` / `responses` |
+| `CUSTOM_MODEL` | 模型 ID |
+| `CUSTOM_MAX_CTX` | 上下文窗口，缺省 `128000` |
+
+自定义 Provider 在设置界面只读，且不会写回 `settings.json`（仅保留原始的 `customApi` 字段）。
 
 ---
 
@@ -345,7 +364,7 @@ interface ProviderResult {
 
 - 路径：`process.cwd()/settings.json`。
 - 首次加载时若不存在，会尝试迁移旧路径 `app.getPath('userData')/rp-config.json`。
-- 持久化字段：`providers`、`settings`、`workspace`、`todos`、`activeSessionId`。
+- 持久化字段：`providers`（不含注入的自定义 Provider）、`customApi`（若存在）、`settings`、`workspace`、`todos`、`activeSessionId`。
 - **`sessions` 不写入 `settings.json`**，会话独立存于工作区。
 - 读取失败或文件损坏时回退到 `DEFAULT_CONFIG`。
 
@@ -361,6 +380,7 @@ interface ProviderResult {
 ```ts
 const DEFAULT_CONFIG: AppConfig = {
   providers: [],
+  customApi: null,
   settings: {
     locale: 'zh',
     permission: 'ask',
@@ -403,13 +423,26 @@ type DiffLineType = 'ctx' | 'add' | 'del'
 ### 供应商与设置
 
 ```ts
+interface ProviderModel {
+  name: string
+  maxCtx: number
+}
+
 interface Provider {
   id: string
   name: string
   kind: ProviderKind
   baseUrl: string
   apiKey: string
-  models: string[]
+  models: ProviderModel[]
+}
+
+interface CustomApiConfig {
+  apiKey: string
+  endpoint: string
+  protocol: ProviderKind
+  model: string
+  maxCtx: number
 }
 
 interface Settings {
