@@ -31,6 +31,23 @@ function clamp(text: string): string {
   return `${text.slice(0, MAX_OUTPUT)}\n… (${text.length - MAX_OUTPUT} characters truncated)`
 }
 
+function decodeOutput(buffer: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+  } catch {
+    try {
+      return new TextDecoder('gbk').decode(buffer)
+    } catch {
+      return buffer.toString('utf8')
+    }
+  }
+}
+
+function toText(value: string | Buffer | undefined): string {
+  if (!value) return ''
+  return typeof value === 'string' ? value : decodeOutput(value)
+}
+
 function baseDir(): string {
   const workspace = getConfig().workspace
   return workspace.length > 0 ? workspace : process.cwd()
@@ -110,17 +127,24 @@ async function runTool(args: Record<string, unknown>): Promise<ToolResult> {
   const cwd = str(args, 'cwd') ? resolvePath(str(args, 'cwd') as string) : baseDir()
   const timeout = num(args, 'timeoutMs') ?? 60000
   try {
-    const { stdout, stderr } = await execAsync(command, {
+    const result = (await execAsync(command, {
       cwd,
       timeout,
       maxBuffer: 10 * 1024 * 1024,
-      windowsHide: true
-    })
-    const combined = [stdout, stderr].filter(Boolean).join('\n').trim()
+      windowsHide: true,
+      encoding: 'buffer'
+    })) as unknown as { stdout: Buffer; stderr: Buffer }
+    const combined = [toText(result.stdout), toText(result.stderr)]
+      .filter(Boolean)
+      .join('\n')
+      .trim()
     return { ok: true, output: clamp(combined || '(no output)') }
   } catch (error) {
-    const err = error as { stdout?: string; stderr?: string; message?: string }
-    const combined = [err.stdout, err.stderr, err.message].filter(Boolean).join('\n').trim()
+    const err = error as { stdout?: string | Buffer; stderr?: string | Buffer; message?: string }
+    const combined = [toText(err.stdout), toText(err.stderr), err.message]
+      .filter(Boolean)
+      .join('\n')
+      .trim()
     return { ok: false, output: clamp(combined || 'Command failed') }
   }
 }
