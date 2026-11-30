@@ -125,6 +125,39 @@ export function ChevronRightIcon({ size = 16, className }: IconProps): React.JSX
   )
 }
 
+export function MinusIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  )
+}
+
+export function MaximizeIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="6" y="6" width="12" height="12" rx="1.5" />
+    </svg>
+  )
+}
+
+export function RestoreIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="8" y="8" width="10" height="10" rx="1.5" />
+      <path d="M6 16V7a1 1 0 0 1 1-1h9" />
+    </svg>
+  )
+}
+
+export function CloseIcon({ size = 16, className }: IconProps): React.JSX.Element {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
 export function CopyIcon({ size = 16, className }: IconProps): React.JSX.Element {
   return (
     <svg {...base(size, className)}>

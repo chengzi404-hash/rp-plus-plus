@@ -30,6 +30,11 @@ export interface RpApi {
   switchBranch(branch: string): Promise<GitSwitchResult>
   compactSession(messages: ChatMessage[]): Promise<CompactResult>
   clearSessions(): Promise<AppConfig>
+  windowMinimize(): void
+  windowToggleMaximize(): void
+  windowClose(): void
+  isWindowMaximized(): Promise<boolean>
+  onWindowMaximized(callback: (maximized: boolean) => void): () => void
   sendChat(id: string, messages: ChatMessage[]): Promise<void>
   abortChat(id: string): void
   respondApproval(requestId: string, allow: boolean): void

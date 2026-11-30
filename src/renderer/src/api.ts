@@ -59,6 +59,19 @@ export const api = {
     bridge ? bridge.compactSession(messages) : Promise.resolve({ ok: false, error: 'preview' }),
   clearSessions: (): Promise<AppConfig> =>
     bridge ? bridge.clearSessions() : Promise.resolve(structuredClone(DEFAULT_CONFIG)),
+  windowMinimize: (): void => {
+    bridge?.windowMinimize()
+  },
+  windowToggleMaximize: (): void => {
+    bridge?.windowToggleMaximize()
+  },
+  windowClose: (): void => {
+    bridge?.windowClose()
+  },
+  isWindowMaximized: (): Promise<boolean> =>
+    bridge ? bridge.isWindowMaximized() : Promise.resolve(false),
+  onWindowMaximized: (callback: (maximized: boolean) => void): (() => void) =>
+    bridge ? bridge.onWindowMaximized(callback) : () => undefined,
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> => {
     if (!bridge) return Promise.reject(new Error('preview'))
     return bridge.sendChat(id, messages)

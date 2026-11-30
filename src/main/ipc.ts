@@ -206,6 +206,25 @@ export function registerIpc(): void {
     }
   )
 
+  ipcMain.handle('window:isMaximized', (event) => {
+    return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false
+  })
+
+  ipcMain.on('window:minimize', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize()
+  })
+
+  ipcMain.on('window:toggleMaximize', (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    if (!window) return
+    if (window.isMaximized()) window.unmaximize()
+    else window.maximize()
+  })
+
+  ipcMain.on('window:close', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close()
+  })
+
   ipcMain.handle('chat:send', async (event, id: string, messages: ChatMessage[]) => {
     await runAgent(id, messages, (payload: AgentEvent) => {
       if (!event.sender.isDestroyed()) event.sender.send('chat:event', id, payload)

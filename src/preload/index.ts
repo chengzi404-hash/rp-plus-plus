@@ -38,6 +38,17 @@ const api = {
   compactSession: (messages: ChatMessage[]): Promise<CompactResult> =>
     ipcRenderer.invoke('session:compact', messages),
   clearSessions: (): Promise<AppConfig> => ipcRenderer.invoke('sessions:clear'),
+  windowMinimize: (): void => ipcRenderer.send('window:minimize'),
+  windowToggleMaximize: (): void => ipcRenderer.send('window:toggleMaximize'),
+  windowClose: (): void => ipcRenderer.send('window:close'),
+  isWindowMaximized: (): Promise<boolean> => ipcRenderer.invoke('window:isMaximized'),
+  onWindowMaximized: (callback: (maximized: boolean) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, maximized: boolean): void => callback(maximized)
+    ipcRenderer.on('window:maximized', listener)
+    return () => {
+      ipcRenderer.removeListener('window:maximized', listener)
+    }
+  },
   sendChat: (id: string, messages: ChatMessage[]): Promise<void> =>
     ipcRenderer.invoke('chat:send', id, messages),
   abortChat: (id: string): void => ipcRenderer.send('chat:abort', id),

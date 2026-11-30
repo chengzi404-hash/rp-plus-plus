@@ -15,6 +15,7 @@ import Composer from './Composer'
 import Conversation from './Conversation'
 import SettingsModal from './SettingsModal'
 import Sidebar from './Sidebar'
+import TitleBar from './TitleBar'
 import TopBar from './TopBar'
 import type { ApprovalRequest, ComposerNotice, ModelOption } from './types'
 
@@ -548,76 +549,79 @@ function Workbench({
   const title = activeSession?.title ?? t('untitledTask')
 
   return (
-    <div className="rp-app">
-      <Sidebar
-        sessions={sessions}
-        activeSessionId={activeId}
-        todos={config.todos}
-        onSelect={selectSession}
-        onNewTask={newTask}
-        onDeleteTask={deleteTask}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onPickWorkspace={pickWorkspace}
-      />
-      <main className="rp-main">
-        <TopBar
-          title={title}
-          busy={streaming}
-          workspace={config.workspace}
-          branch={branch}
-          canExport={Boolean(activeSession)}
+    <div className="rp-window">
+      <TitleBar />
+      <div className="rp-app">
+        <Sidebar
+          sessions={sessions}
+          activeSessionId={activeId}
+          todos={config.todos}
+          onSelect={selectSession}
+          onNewTask={newTask}
+          onDeleteTask={deleteTask}
+          onOpenSettings={() => setSettingsOpen(true)}
           onPickWorkspace={pickWorkspace}
-          onExport={() => {
-            void exportSession()
-          }}
-          onImport={() => {
-            void importSession()
-          }}
-          onOpenWith={openWorkspace}
         />
-        <Conversation
-          messages={messages}
-          streaming={streaming}
-          model={config.settings.activeModel}
-        />
-        <ApprovalBar
-          approval={approval}
-          onAllow={() => respondApproval(true)}
-          onDeny={() => respondApproval(false)}
-        />
-        <Composer
-          streaming={streaming}
-          canSend={canSend && !compacting}
-          models={models}
-          activeProviderId={config.settings.activeProviderId}
-          activeModel={config.settings.activeModel}
-          permission={config.settings.permission}
-          branch={branch}
-          branches={branches}
-          notice={notice}
-          files={files}
-          onSend={send}
-          onStop={stop}
-          onSelectModel={selectModel}
-          onSelectBranch={(next) => {
-            void selectBranch(next)
-          }}
-          onCommand={runCommand}
-          onSelectPermission={(permission) => {
-            void persist({ settings: { ...config.settings, permission } })
-          }}
-        />
-      </main>
-      {settingsOpen && (
-        <SettingsModal
-          config={config}
-          onClose={() => setSettingsOpen(false)}
-          onSave={saveSettings}
-          onClearSessions={() => {
-            void clearSessionCache()
-          }}
-        />
-      )}
+        <main className="rp-main">
+          <TopBar
+            title={title}
+            busy={streaming}
+            workspace={config.workspace}
+            branch={branch}
+            canExport={Boolean(activeSession)}
+            onPickWorkspace={pickWorkspace}
+            onExport={() => {
+              void exportSession()
+            }}
+            onImport={() => {
+              void importSession()
+            }}
+            onOpenWith={openWorkspace}
+          />
+          <Conversation
+            messages={messages}
+            streaming={streaming}
+            model={config.settings.activeModel}
+          />
+          <ApprovalBar
+            approval={approval}
+            onAllow={() => respondApproval(true)}
+            onDeny={() => respondApproval(false)}
+          />
+          <Composer
+            streaming={streaming}
+            canSend={canSend && !compacting}
+            models={models}
+            activeProviderId={config.settings.activeProviderId}
+            activeModel={config.settings.activeModel}
+            permission={config.settings.permission}
+            branch={branch}
+            branches={branches}
+            notice={notice}
+            files={files}
+            onSend={send}
+            onStop={stop}
+            onSelectModel={selectModel}
+            onSelectBranch={(next) => {
+              void selectBranch(next)
+            }}
+            onCommand={runCommand}
+            onSelectPermission={(permission) => {
+              void persist({ settings: { ...config.settings, permission } })
+            }}
+          />
+        </main>
+        {settingsOpen && (
+          <SettingsModal
+            config={config}
+            onClose={() => setSettingsOpen(false)}
+            onSave={saveSettings}
+            onClearSessions={() => {
+              void clearSessionCache()
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }
