@@ -44,10 +44,10 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: 'openai',
     baseUrl: 'https://api.openai.com/v1',
     models: [
-      { name: 'gpt-6.2-astra', maxCtx: 400000 },
-      { name: 'gpt-6.2-sol', maxCtx: 200000 },
-      { name: 'gpt-6.1-terra', maxCtx: 128000 },
-      { name: 'gpt-6-luna', maxCtx: 128000 }
+      { name: 'gpt-6.2-astra', maxCtx: 922000 },
+      { name: 'gpt-6.2-sol', maxCtx: 922000 },
+      { name: 'gpt-6.1-terra', maxCtx: 922000 },
+      { name: 'gpt-6-luna', maxCtx: 922000 }
     ]
   },
   {
@@ -56,10 +56,10 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: 'responses',
     baseUrl: 'https://api.openai.com/v1',
     models: [
-      { name: 'gpt-6.2-astra', maxCtx: 400000 },
-      { name: 'gpt-6.2-sol', maxCtx: 200000 },
-      { name: 'gpt-6.1-terra', maxCtx: 128000 },
-      { name: 'gpt-6-luna', maxCtx: 128000 }
+      { name: 'gpt-6.2-astra', maxCtx: 922000 },
+      { name: 'gpt-6.2-sol', maxCtx: 922000 },
+      { name: 'gpt-6.1-terra', maxCtx: 922000 },
+      { name: 'gpt-6-luna', maxCtx: 922000 }
     ]
   },
   {
@@ -68,10 +68,10 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: 'anthropic',
     baseUrl: 'https://api.anthropic.com',
     models: [
-      { name: 'claude-sonnet-5-5', maxCtx: 200000 },
-      { name: 'claude-opus-5-5', maxCtx: 200000 },
-      { name: 'claude-haiku-5-5', maxCtx: 200000 },
-      { name: 'claude-fable-5-2', maxCtx: 200000 }
+      { name: 'claude-sonnet-5-5', maxCtx: 1000000 },
+      { name: 'claude-opus-5-5', maxCtx: 1000000 },
+      { name: 'claude-haiku-5-5', maxCtx: 1000000 },
+      { name: 'claude-fable-5-2', maxCtx: 1000000 }
     ]
   },
   {
@@ -80,8 +80,8 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
     models: [
-      { name: 'deepseek-flash', maxCtx: 128000 },
-      { name: 'deepseek-v4-pro', maxCtx: 128000 }
+      { name: 'deepseek-flash', maxCtx: 1048576 },
+      { name: 'deepseek-v4-pro', maxCtx: 1048576 }
     ]
   },
   {
@@ -90,9 +90,9 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     kind: 'openai',
     baseUrl: 'https://api.moonshot.cn/v1',
     models: [
-      { name: 'kimi-k3.1-pro', maxCtx: 256000 },
-      { name: 'kimi-k3.1-pro-highspeed', maxCtx: 256000 },
-      { name: 'kimi-k3', maxCtx: 128000 }
+      { name: 'kimi-k3.1-pro', maxCtx: 1048576 },
+      { name: 'kimi-k3.1-pro-highspeed', maxCtx: 1048576 },
+      { name: 'kimi-k3', maxCtx: 1048576 }
     ]
   }
 ]
@@ -147,9 +147,11 @@ export function normalizeProviderModels(
 
 export function formatMaxCtx(maxCtx: number): string {
   if (!Number.isFinite(maxCtx) || maxCtx <= 0) return ''
+  if (maxCtx >= 1000000) {
+    return `${Number((maxCtx / 1000000).toFixed(2))}M`
+  }
   if (maxCtx >= 1000) {
-    const value = maxCtx / 1000
-    return `${Number.isInteger(value) ? value : value.toFixed(1)}K`
+    return `${Number((maxCtx / 1000).toFixed(1))}K`
   }
   return String(maxCtx)
 }
