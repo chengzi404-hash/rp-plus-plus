@@ -4,6 +4,12 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
 
+// This app has no need for GPU shader/program disk caches. Disabling them avoids
+// the noisy "Unable to move the cache / Gpu Cache Creation failed" errors that
+// Chromium logs on Windows when its cache directory is locked or not writable.
+app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+app.commandLine.appendSwitch('disable-gpu-program-cache')
+
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1280,
