@@ -94,6 +94,9 @@ npm run build:linux
 
 # Any platform
 npm run build
+
+# Build EXE file
+npm run prod
 ```
 
 ## 使用说明
