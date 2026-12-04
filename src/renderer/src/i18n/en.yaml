@@ -1,127 +1,127 @@
-newTask: "New task"
-searchTasks: "Search tasks"
-noWorkspace: "No workspace"
-selectWorkspace: "Select workspace"
-settings: "Settings"
-completed: "Completed"
-running: "Running"
-more: "More actions"
-exportSession: "Export session"
-importSession: "Import"
-openWith: "Open with"
-openVscode: "VS Code"
-openJetbrains: "JetBrains"
-openSystem: "System default"
-untitledTask: "New task"
-noTasks: "No sessions yet"
-deleteTask: "Delete session"
-todosTitle: "Todos"
-composerPlaceholder: "Ask Rp++ to change code, run tests, or explain anything…"
-composerHint: "Rp can make mistakes. Review generated code before merging."
-send: "Send"
-stop: "Stop"
-attach: "Add file"
-referenceFiles: "Reference files"
-noMatchingFiles: "No matching files"
-codebaseMentionDesc: "Search the whole codebase as context"
-switchBranch: "Switch branch"
-branchSwitchFailed: "Failed to switch branch"
-commandCompactDesc: "Compact the current session context"
-commandClearDesc: "Clear messages in this session"
-commandNewDesc: "Start a new session"
-noMatchingCommands: "No matching commands"
-compacting: "Compacting conversation…"
-compactDone: "Session compacted"
-compactEmpty: "Nothing to compact in this session"
-compactFailed: "Compaction failed"
-compactSummaryTitle: "Conversation summary (earlier messages were compacted)"
-clearDone: "Session cleared"
-unknownCommand: "Unknown command"
-model: "Model"
-branch: "Branch"
-selectModel: "Select model"
-noModel: "No model configured"
-emptyConversation: "Start a new task and describe what you need to Rp++."
-thinking: "Thinking…"
-reasoningTitle: "Deep thinking"
-callingTools: "Calling tools…"
-activityTitle: "Tool calls"
-filesChanged: "files changed"
-toolRunning: "Running"
-toolDone: "Done"
-toolFailed: "Failed"
-'tool.read': "Read file"
-'tool.write': "Write file"
-'tool.edit': "Edit file"
-'tool.run': "Run command"
-'tool.todoCreate': "Create todo"
-'tool.todoList': "List todos"
-'tool.todoEdit': "Update todo"
-'tool.webFetch': "Fetch URL"
-'tool.skill': "Load skill"
-'toolLine.read': "Read {value} file"
-'toolLine.write': "Write {value} file"
-'toolLine.edit': "Edit {value} file"
-'toolLine.run': "Run {value}"
-'toolLine.todoCreate': "Create todo {value}"
-'toolLine.todoList': "List todos"
-'toolLine.todoEdit': "Update todo {value}"
-'toolLine.webFetch': "Fetch {value}"
-'toolLine.skill': "Load skill {value}"
-settingsTitle: "Settings"
-sessionCacheTitle: "Session cache"
-sessionCacheDesc: "Sessions are stored in .rp/session inside the workspace. Clearing removes all saved sessions."
-sessionCacheClear: "Clear session cache"
-close: "Close"
-closeWindow: "Close window"
-minimizeWindow: "Minimize"
-maximizeWindow: "Maximize"
-restoreWindow: "Restore"
-save: "Save"
-cancel: "Cancel"
-add: "Add"
-providersTitle: "Providers"
-addProvider: "Add provider"
-customProvider: "Custom"
-noProviders: "No provider configured yet"
-providerName: "Name"
-providerKind: "Protocol"
-baseUrl: "Base URL"
-apiKey: "API Key"
-models: "Models"
-modelsHint: "One model ID per line"
-providersLockedHint: "You can add a built-in preset and enter its API key. Protocol, base URL, models and maxCtx are fixed. The custom provider is configured via settings.json or CUSTOM_API_* environment variables."
-apiKeyConfigured: "Configured"
-apiKeyMissing: "Not configured"
-remove: "Remove"
-permissionTitle: "Permission level"
-permissionShort: "Perm"
-permissionReadOnly: "Read-only"
-permissionAsk: "Ask"
-permissionAuto: "Auto"
-permissionReadOnlyDesc: "Only reading and lookups are allowed; writes, edits and commands are blocked."
-permissionAskDesc: "Ask for confirmation before writes, edits and commands."
-permissionAutoDesc: "Automatically run every enabled tool."
-permissionBypass: "Bypass"
-permissionBypassDesc: "Skip all tool approvals and run writes, edits and commands directly."
-approvalTitle: "Approval required"
-approvalAllow: "Allow"
-approvalDeny: "Deny"
-toolsTitle: "Agent tools"
-skillsTitle: "Skills"
-skillsDesc: "Auto-discovered skills are migrated into .rp/skills and record their origin method; skills copied into .rp/skills manually are marked manual. Load priority is .rp/skills first, then .opencode/skills, .claude/skills, .agents/skills and the same directories in your home folder. The system prompt only keeps trigger descriptions; the agent loads full instructions on demand through the skill tool."
-skillsEmpty: "No skills installed"
-'skillMethod.marketplace': "Marketplace"
-'skillMethod.migration': "Migrated"
-'skillMethod.manual': "Manual"
-languageTitle: "Language"
-languageZh: "中文"
-languageEn: "English"
-autoCompactTitle: "Auto-compact"
-autoCompactEnable: "Enable auto-compact"
-autoCompactPercent: "Threshold (% of model context)"
+newTask: 'New task'
+searchTasks: 'Search tasks'
+noWorkspace: 'No workspace'
+selectWorkspace: 'Select workspace'
+settings: 'Settings'
+completed: 'Completed'
+running: 'Running'
+more: 'More actions'
+exportSession: 'Export session'
+importSession: 'Import'
+openWith: 'Open with'
+openVscode: 'VS Code'
+openJetbrains: 'JetBrains'
+openSystem: 'System default'
+untitledTask: 'New task'
+noTasks: 'No sessions yet'
+deleteTask: 'Delete session'
+todosTitle: 'Todos'
+composerPlaceholder: 'Ask Rp++ to change code, run tests, or explain anything…'
+composerHint: 'Rp can make mistakes. Review generated code before merging.'
+send: 'Send'
+stop: 'Stop'
+attach: 'Add file'
+referenceFiles: 'Reference files'
+noMatchingFiles: 'No matching files'
+codebaseMentionDesc: 'Search the whole codebase as context'
+switchBranch: 'Switch branch'
+branchSwitchFailed: 'Failed to switch branch'
+commandCompactDesc: 'Compact the current session context'
+commandClearDesc: 'Clear messages in this session'
+commandNewDesc: 'Start a new session'
+noMatchingCommands: 'No matching commands'
+compacting: 'Compacting conversation…'
+compactDone: 'Session compacted'
+compactEmpty: 'Nothing to compact in this session'
+compactFailed: 'Compaction failed'
+compactSummaryTitle: 'Conversation summary (earlier messages were compacted)'
+clearDone: 'Session cleared'
+unknownCommand: 'Unknown command'
+model: 'Model'
+branch: 'Branch'
+selectModel: 'Select model'
+noModel: 'No model configured'
+emptyConversation: 'Start a new task and describe what you need to Rp++.'
+thinking: 'Thinking…'
+reasoningTitle: 'Deep thinking'
+callingTools: 'Calling tools…'
+activityTitle: 'Tool calls'
+filesChanged: 'files changed'
+toolRunning: 'Running'
+toolDone: 'Done'
+toolFailed: 'Failed'
+'tool.read': 'Read file'
+'tool.write': 'Write file'
+'tool.edit': 'Edit file'
+'tool.run': 'Run command'
+'tool.todoCreate': 'Create todo'
+'tool.todoList': 'List todos'
+'tool.todoEdit': 'Update todo'
+'tool.webFetch': 'Fetch URL'
+'tool.skill': 'Load skill'
+'toolLine.read': 'Read {value} file'
+'toolLine.write': 'Write {value} file'
+'toolLine.edit': 'Edit {value} file'
+'toolLine.run': 'Run {value}'
+'toolLine.todoCreate': 'Create todo {value}'
+'toolLine.todoList': 'List todos'
+'toolLine.todoEdit': 'Update todo {value}'
+'toolLine.webFetch': 'Fetch {value}'
+'toolLine.skill': 'Load skill {value}'
+settingsTitle: 'Settings'
+sessionCacheTitle: 'Session cache'
+sessionCacheDesc: 'Sessions are stored in .rp/session inside the workspace. Clearing removes all saved sessions.'
+sessionCacheClear: 'Clear session cache'
+close: 'Close'
+closeWindow: 'Close window'
+minimizeWindow: 'Minimize'
+maximizeWindow: 'Maximize'
+restoreWindow: 'Restore'
+save: 'Save'
+cancel: 'Cancel'
+add: 'Add'
+providersTitle: 'Providers'
+addProvider: 'Add provider'
+customProvider: 'Custom'
+noProviders: 'No provider configured yet'
+providerName: 'Name'
+providerKind: 'Protocol'
+baseUrl: 'Base URL'
+apiKey: 'API Key'
+models: 'Models'
+modelsHint: 'One model ID per line'
+providersLockedHint: 'You can add a built-in preset and enter its API key. Protocol, base URL, models and maxCtx are fixed. The custom provider is configured via settings.json or CUSTOM_API_* environment variables.'
+apiKeyConfigured: 'Configured'
+apiKeyMissing: 'Not configured'
+remove: 'Remove'
+permissionTitle: 'Permission level'
+permissionShort: 'Perm'
+permissionReadOnly: 'Read-only'
+permissionAsk: 'Ask'
+permissionAuto: 'Auto'
+permissionReadOnlyDesc: 'Only reading and lookups are allowed; writes, edits and commands are blocked.'
+permissionAskDesc: 'Ask for confirmation before writes, edits and commands.'
+permissionAutoDesc: 'Automatically run every enabled tool.'
+permissionBypass: 'Bypass'
+permissionBypassDesc: 'Skip all tool approvals and run writes, edits and commands directly.'
+approvalTitle: 'Approval required'
+approvalAllow: 'Allow'
+approvalDeny: 'Deny'
+toolsTitle: 'Agent tools'
+skillsTitle: 'Skills'
+skillsDesc: 'Auto-discovered skills are migrated into .rp/skills and record their origin method; skills copied into .rp/skills manually are marked manual. Load priority is .rp/skills first, then .opencode/skills, .claude/skills, .agents/skills and the same directories in your home folder. The system prompt only keeps trigger descriptions; the agent loads full instructions on demand through the skill tool.'
+skillsEmpty: 'No skills installed'
+'skillMethod.marketplace': 'Marketplace'
+'skillMethod.migration': 'Migrated'
+'skillMethod.manual': 'Manual'
+languageTitle: 'Language'
+languageZh: '中文'
+languageEn: 'English'
+autoCompactTitle: 'Auto-compact'
+autoCompactEnable: 'Enable auto-compact'
+autoCompactPercent: 'Threshold (% of model context)'
 autoCompactDesc: "Before sending, history is compacted automatically when the token count (via the active model's tokenizer) exceeds this percentage of the model's context window."
-autoCompacting: "Auto-compacting conversation…"
-previewMode: "Preview mode: Electron bridge not detected, chat is disabled."
-dangerToolTip: "This tool modifies files or runs commands and is governed by the current permission level."
-unknownError: "Something went wrong"
+autoCompacting: 'Auto-compacting conversation…'
+previewMode: 'Preview mode: Electron bridge not detected, chat is disabled.'
+dangerToolTip: 'This tool modifies files or runs commands and is governed by the current permission level.'
+unknownError: 'Something went wrong'

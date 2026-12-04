@@ -47,45 +47,56 @@ main (src/main/ipc.ts)
 ### 2.1 配置
 
 #### `getConfig(): Promise<AppConfig>`
+
 读取并缓存当前应用配置。首次调用会从 `settings.json` 加载（见 [配置存储](#8-配置与会话存储)）。
 
 #### `updateConfig(patch: Partial<AppConfig>): Promise<AppConfig>`
+
 对配置做浅合并并立即持久化，返回更新后的完整配置。合并规则：
 
-| 字段 | 行为 |
-| --- | --- |
-| `providers` / `todos` | 提供即整体替换 |
-| `settings` | 与现有 `settings` 浅合并 |
-| `workspace` | 提供即切换工作区，并从新工作区重新读取会话 |
-| `sessions` | 提供即写入工作区会话目录 |
-| `activeSessionId` | 提供即覆盖；若指向不存在的会话则回退到第一个会话 |
+| 字段                  | 行为                                             |
+| --------------------- | ------------------------------------------------ |
+| `providers` / `todos` | 提供即整体替换                                   |
+| `settings`            | 与现有 `settings` 浅合并                         |
+| `workspace`           | 提供即切换工作区，并从新工作区重新读取会话       |
+| `sessions`            | 提供即写入工作区会话目录                         |
+| `activeSessionId`     | 提供即覆盖；若指向不存在的会话则回退到第一个会话 |
 
 ### 2.2 工作区
 
 #### `pickWorkspace(): Promise<AppConfig>`
+
 弹出目录选择框。用户取消时返回当前配置；选择后返回 `workspace` 已更新的配置。
 
 #### `openWorkspace(target: OpenTarget): Promise<boolean>`
+
 用外部程序打开当前工作区：
 
-| target | 行为 |
-| --- | --- |
-| `vscode` | 通过 `vscode://file/...` 打开 |
+| target      | 行为                             |
+| ----------- | -------------------------------- |
+| `vscode`    | 通过 `vscode://file/...` 打开    |
 | `jetbrains` | 通过 `idea://open?file=...` 打开 |
-| `system` | 用系统文件管理器打开目录 |
+| `system`    | 用系统文件管理器打开目录         |
 
 未设置工作区或打开失败时返回 `false`。
 
 #### `listWorkspaceFiles(): Promise<string[]>`
+
 递归列出工作区文件（POSIX 风格相对路径，已排序）。会跳过 `node_modules`、`.git`、`.rp`、`dist`、`out`、`build` 等目录。受文件数/深度上限约束（见 [限制与常量](#10-限制与常量)）。
 
-#### `pickReferenceFiles(): Promise<string[]>`
-弹出多文件选择框，返回位于工作区内的相对 POSIX 路径；取消或越界文件返回空/被过滤。
+#### `pickReferenceFiles(sessionId?: string): Promise<string[]>`
 
-#### `readReferences(paths: string[]): Promise<FileReference[]>`
-读取指定相对路径的文件内容，用于 `@path` 引用。单文件限 64 KB、总量限 256 KB，超限时 `truncated: true`。越界或不可读文件被跳过。
+弹出多文件选择框，返回可引用的相对 POSIX 路径。工作区内的文件直接返回其相对路径；工作区外的文件会先复制到 `.rp/files/<sessionId>/`（同名同内容则复用），再返回复制后的相对路径。取消时返回空数组。
+
+#### `readReferences(paths: string[], sessionId?: string): Promise<FileReference[]>`
+
+读取引用文件内容，用于 `@path` 引用。单文件限 64 KB、总量限 256 KB，超限时 `truncated: true`。
+
+- 工作区内路径按原样读取。
+- 工作区外路径（绝对路径或 `..` 越界）会先复制到 `.rp/files/<sessionId>/` 再读取，返回的 `path` 为复制后的相对路径；无法访问时返回 `FileReference` 且 `content` 说明原因，不再静默跳过。
 
 #### `searchCodebase(query: string): Promise<CodebaseResult>`
+
 基于关键词的文件检索，用于 `@codebase` 上下文。
 
 - 提取最多 8 个关键词（过滤停用词，支持中英文）。
@@ -95,50 +106,61 @@ main (src/main/ipc.ts)
 ### 2.3 会话
 
 #### `listSessions(): Promise<SessionList>`
+
 从工作区会话目录读取会话，按 `updatedAt` 降序，`status` 统一置为 `idle`。`activeSessionId` 若无效则回退到第一个会话。
 
 #### `clearSessions(): Promise<AppConfig>`
+
 删除工作区会话目录并重建，同时清空配置中的 `sessions` 与 `activeSessionId`。
 
 #### `exportSession(session: Session): Promise<SessionExportResult>`
+
 弹出保存框，把会话以格式化 JSON 写入文件。取消返回 `{ canceled: true }`。
 
 #### `importSession(): Promise<Session | null>`
+
 弹出打开框并解析会话 JSON。文件无效或取消时返回 `null`；成功时补全缺失的 `id`/`title`/时间戳，`status` 置为 `idle`。
 
 #### `compactSession(messages: ChatMessage[]): Promise<CompactResult>`
+
 用当前激活的供应商/模型把对话压缩成摘要。仅取非 `system` 且有内容的最后 120,000 字符。未选择供应商或模型时返回 `{ ok: false, error }`。
 
 ### 2.4 Git
 
 #### `listBranches(): Promise<GitBranches>`
+
 返回当前分支与本地分支列表。工作区不存在或 Git 调用失败时返回 `{ current: '', branches: [] }`。
 
 #### `switchBranch(branch: string): Promise<GitSwitchResult>`
+
 切换到指定分支。分支不存在返回 `{ ok: false, error: 'Unknown branch' }`；`git checkout` 失败时返回其 `stderr`。
 
 ### 2.5 对话
 
 #### `sendChat(id: string, messages: ChatMessage[]): Promise<void>`
+
 以会话 ID `id` 启动一次 Agent 运行。Promise 在整轮运行（含工具循环）结束后才 resolve。运行期间通过 `onChatEvent` 推送事件。
 
 #### `abortChat(id: string): void`
+
 中止指定会话正在运行的任务（触发内部 `AbortController`）。
 
 #### `respondApproval(requestId: string, allow: boolean): void`
+
 回应一次审批请求。`requestId` 来自 `approval_request` 事件。
 
 #### `onChatEvent(callback: (id: string, event: AgentEvent) => void): () => void`
+
 订阅 Agent 事件流，返回取消订阅函数。事件定义见 [Agent 事件流](#4-agent-事件流)。
 
 ### 2.6 窗口控制
 
-| 方法 | 说明 |
-| --- | --- |
-| `windowMinimize(): void` | 最小化当前窗口 |
-| `windowToggleMaximize(): void` | 最大化 / 还原切换 |
-| `windowClose(): void` | 关闭当前窗口 |
-| `isWindowMaximized(): Promise<boolean>` | 查询当前是否最大化 |
+| 方法                                                              | 说明                                 |
+| ----------------------------------------------------------------- | ------------------------------------ |
+| `windowMinimize(): void`                                          | 最小化当前窗口                       |
+| `windowToggleMaximize(): void`                                    | 最大化 / 还原切换                    |
+| `windowClose(): void`                                             | 关闭当前窗口                         |
+| `isWindowMaximized(): Promise<boolean>`                           | 查询当前是否最大化                   |
 | `onWindowMaximized(cb: (maximized: boolean) => void): () => void` | 订阅最大化状态变化，返回取消订阅函数 |
 
 ---
@@ -147,42 +169,42 @@ main (src/main/ipc.ts)
 
 ### 3.1 请求-响应（`ipcRenderer.invoke`）
 
-| 通道 | 参数 | 返回 |
-| --- | --- | --- |
-| `config:get` | — | `AppConfig` |
-| `config:update` | `Partial<AppConfig>` | `AppConfig` |
-| `workspace:pick` | — | `AppConfig` |
-| `workspace:open` | `OpenTarget` | `boolean` |
-| `workspace:files` | — | `string[]` |
-| `workspace:pickFiles` | — | `string[]` |
-| `workspace:readReferences` | `string[]` | `FileReference[]` |
-| `codebase:context` | `string` | `CodebaseResult` |
-| `sessions:list` | — | `SessionList` |
-| `sessions:clear` | — | `AppConfig` |
-| `session:export` | `Session` | `SessionExportResult` |
-| `session:import` | — | `Session \| null` |
-| `session:compact` | `ChatMessage[]` | `CompactResult` |
-| `git:branches` | — | `GitBranches` |
-| `git:switch` | `string` | `GitSwitchResult` |
-| `window:isMaximized` | — | `boolean` |
-| `chat:send` | `(id, ChatMessage[])` | `void`（运行结束后 resolve） |
+| 通道                       | 参数                    | 返回                         |
+| -------------------------- | ----------------------- | ---------------------------- |
+| `config:get`               | —                       | `AppConfig`                  |
+| `config:update`            | `Partial<AppConfig>`    | `AppConfig`                  |
+| `workspace:pick`           | —                       | `AppConfig`                  |
+| `workspace:open`           | `OpenTarget`            | `boolean`                    |
+| `workspace:files`          | —                       | `string[]`                   |
+| `workspace:pickFiles`      | `sessionId?`            | `string[]`                   |
+| `workspace:readReferences` | `paths[]`, `sessionId?` | `FileReference[]`            |
+| `codebase:context`         | `string`                | `CodebaseResult`             |
+| `sessions:list`            | —                       | `SessionList`                |
+| `sessions:clear`           | —                       | `AppConfig`                  |
+| `session:export`           | `Session`               | `SessionExportResult`        |
+| `session:import`           | —                       | `Session \| null`            |
+| `session:compact`          | `ChatMessage[]`         | `CompactResult`              |
+| `git:branches`             | —                       | `GitBranches`                |
+| `git:switch`               | `string`                | `GitSwitchResult`            |
+| `window:isMaximized`       | —                       | `boolean`                    |
+| `chat:send`                | `(id, ChatMessage[])`   | `void`（运行结束后 resolve） |
 
 ### 3.2 通知（`ipcRenderer.send`）
 
-| 通道 | 参数 | 行为 |
-| --- | --- | --- |
-| `window:minimize` | — | 最小化 |
-| `window:toggleMaximize` | — | 最大化/还原 |
-| `window:close` | — | 关闭 |
-| `chat:abort` | `id` | 中止 Agent |
-| `approval:respond` | `(requestId, allow)` | 审批回执 |
+| 通道                    | 参数                 | 行为        |
+| ----------------------- | -------------------- | ----------- |
+| `window:minimize`       | —                    | 最小化      |
+| `window:toggleMaximize` | —                    | 最大化/还原 |
+| `window:close`          | —                    | 关闭        |
+| `chat:abort`            | `id`                 | 中止 Agent  |
+| `approval:respond`      | `(requestId, allow)` | 审批回执    |
 
 ### 3.3 主进程 → 渲染进程事件（`ipcRenderer.on`）
 
-| 通道 | 载荷 | 说明 |
-| --- | --- | --- |
-| `chat:event` | `(id, AgentEvent)` | Agent 流式事件 |
-| `window:maximized` | `boolean` | 窗口最大化状态变化 |
+| 通道               | 载荷               | 说明               |
+| ------------------ | ------------------ | ------------------ |
+| `chat:event`       | `(id, AgentEvent)` | Agent 流式事件     |
+| `window:maximized` | `boolean`          | 窗口最大化状态变化 |
 
 > `window:maximized` 由主进程在 `maximize` / `unmaximize` 时主动推送。
 
@@ -205,17 +227,17 @@ type AgentEvent =
   | { type: 'done' }
 ```
 
-| 事件 | 触发时机 |
-| --- | --- |
-| `assistant_segment` | 模型流式返回的一段正文（增量） |
-| `reasoning_segment` | 推理模型流式返回的一段思考内容（增量） |
-| `tool_call_streaming` | 模型开始流式生成工具调用（用于显示“正在调用工具”动画） |
-| `tool_call` | 本轮工具调用参数已确定，UI 可提前显示工具条目 |
-| `tool_start` | 开始执行某个工具调用 |
-| `approval_request` | `ask` 权限下危险工具需要用户审批；须用 `respondApproval` 回应 |
-| `tool_end` | 工具执行完成（含被拒绝/失败），`diff` 仅对写/改文件有内容 |
-| `error` | 未选择供应商/模型、请求失败等错误（不包含用户主动中止） |
-| `done` | 本次运行结束，始终作为最后一个事件 |
+| 事件                  | 触发时机                                                      |
+| --------------------- | ------------------------------------------------------------- |
+| `assistant_segment`   | 模型流式返回的一段正文（增量）                                |
+| `reasoning_segment`   | 推理模型流式返回的一段思考内容（增量）                        |
+| `tool_call_streaming` | 模型开始流式生成工具调用（用于显示“正在调用工具”动画）        |
+| `tool_call`           | 本轮工具调用参数已确定，UI 可提前显示工具条目                 |
+| `tool_start`          | 开始执行某个工具调用                                          |
+| `approval_request`    | `ask` 权限下危险工具需要用户审批；须用 `respondApproval` 回应 |
+| `tool_end`            | 工具执行完成（含被拒绝/失败），`diff` 仅对写/改文件有内容     |
+| `error`               | 未选择供应商/模型、请求失败等错误（不包含用户主动中止）       |
+| `done`                | 本次运行结束，始终作为最后一个事件                            |
 
 ### 运行循环
 
@@ -230,17 +252,17 @@ type AgentEvent =
 
 工具定义位于 `src/shared/config.ts` 的 `TOOL_DEFINITIONS`，执行逻辑位于 `src/main/tools.ts`。所有路径参数相对工作区解析（绝对路径按原样使用）；工作区为空时回退到进程 cwd。
 
-| 工具 | 危险 | 参数 | 行为 |
-| --- | --- | --- | --- |
-| `read` | 否 | `path`（必填）、`offset`（1 起）、`limit` | 读取文件；文本按行切片并截断至 20,000 字符；png/jpg/jpeg/webp/gif（≤10MB）以多模态图片附加到会话供模型查看 |
-| `skill` | 否 | `id`（必填） | 按 OpenCode 技能 ID 加载 `SKILL.md` 正文（不含 frontmatter），并附带技能目录与最多 10 个支持文件路径 |
-| `write` | 是 | `path`、`content`（必填） | 递归创建目录并覆盖写入；有变更时返回 `FileDiff` |
-| `edit` | 是 | `path`、`oldText`、`newText`（必填）、`replaceAll` | 精确替换子串；`oldText` 不存在则失败；返回 `FileDiff` |
-| `run` | 是 | `command`（必填）、`cwd`、`timeoutMs`（默认 60000） | 在工作区执行 shell 命令，合并 stdout/stderr；输出截断至 20,000 字符 |
-| `todoCreate` | 否 | `content`（必填） | 新建 `pending` 待办，返回其 JSON |
-| `todoList` | 否 | — | 返回全部待办的格式化 JSON |
-| `todoEdit` | 否 | `id`（必填）、`content`、`status` | 按 id 更新待办；不存在则失败 |
-| `webFetch` | 否 | `url`（必填） | 抓取 URL 文本；`ok` 取决于响应状态 |
+| 工具         | 危险 | 参数                                                | 行为                                                                                                       |
+| ------------ | ---- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `read`       | 否   | `path`（必填）、`offset`（1 起）、`limit`           | 读取文件；文本按行切片并截断至 20,000 字符；png/jpg/jpeg/webp/gif（≤10MB）以多模态图片附加到会话供模型查看 |
+| `skill`      | 否   | `id`（必填）                                        | 按 OpenCode 技能 ID 加载 `SKILL.md` 正文（不含 frontmatter），并附带技能目录与最多 10 个支持文件路径       |
+| `write`      | 是   | `path`、`content`（必填）                           | 递归创建目录并覆盖写入；有变更时返回 `FileDiff`                                                            |
+| `edit`       | 是   | `path`、`oldText`、`newText`（必填）、`replaceAll`  | 精确替换子串；`oldText` 不存在则失败；返回 `FileDiff`                                                      |
+| `run`        | 是   | `command`（必填）、`cwd`、`timeoutMs`（默认 60000） | 在工作区执行 shell 命令，合并 stdout/stderr；输出截断至 20,000 字符                                        |
+| `todoCreate` | 否   | `content`（必填）                                   | 新建 `pending` 待办，返回其 JSON                                                                           |
+| `todoList`   | 否   | —                                                   | 返回全部待办的格式化 JSON                                                                                  |
+| `todoEdit`   | 否   | `id`（必填）、`content`、`status`                   | 按 id 更新待办；不存在则失败                                                                               |
+| `webFetch`   | 否   | `url`（必填）                                       | 抓取 URL 文本；`ok` 取决于响应状态                                                                         |
 
 ### 执行结果
 
@@ -268,12 +290,12 @@ interface ToolResult {
 
 `settings.permission` 决定危险工具（`dangerous: true`）是否执行：
 
-| 等级 | 危险工具 | 非危险工具 |
-| --- | --- | --- |
-| `read-only` | 直接拒绝，返回 `Permission denied: ...` | 允许 |
-| `ask` | 推送 `approval_request`，等待 `respondApproval` | 允许 |
-| `auto` | 允许 | 允许 |
-| `bypass` | 允许 | 允许 |
+| 等级        | 危险工具                                        | 非危险工具 |
+| ----------- | ----------------------------------------------- | ---------- |
+| `read-only` | 直接拒绝，返回 `Permission denied: ...`         | 允许       |
+| `ask`       | 推送 `approval_request`，等待 `respondApproval` | 允许       |
+| `auto`      | 允许                                            | 允许       |
+| `bypass`    | 允许                                            | 允许       |
 
 此外：
 
@@ -321,11 +343,11 @@ interface ProviderResult {
 
 ### 7.2 供应商 Kind
 
-| kind | 预设 | 请求路径 | 鉴权头 |
-| --- | --- | --- | --- |
-| `anthropic` | Anthropic | `baseUrl` 以 `/v1` 结尾则 `/messages`，否则 `/v1/messages` | `x-api-key` + `anthropic-version: 2023-06-01` |
-| `openai` | OpenAI Chat / DeepSeek / Moonshot | `{baseUrl}/chat/completions` | `Authorization: Bearer` |
-| `responses` | OpenAI Responses | `{baseUrl}/responses` | `Authorization: Bearer` |
+| kind        | 预设                              | 请求路径                                                   | 鉴权头                                        |
+| ----------- | --------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| `anthropic` | Anthropic                         | `baseUrl` 以 `/v1` 结尾则 `/messages`，否则 `/v1/messages` | `x-api-key` + `anthropic-version: 2023-06-01` |
+| `openai`    | OpenAI Chat / DeepSeek / Moonshot | `{baseUrl}/chat/completions`                               | `Authorization: Bearer`                       |
+| `responses` | OpenAI Responses                  | `{baseUrl}/responses`                                      | `Authorization: Bearer`                       |
 
 ### 7.3 消息映射
 
@@ -364,13 +386,13 @@ interface ProviderResult {
 1. **白名单内置 Provider**：`kind` 与归一化后的 `baseUrl` 必须匹配某个 `PROVIDER_PRESETS` 项（`isBuiltinProvider`）。
 2. **自定义 Provider**：`id === 'custom'`（`CUSTOM_PROVIDER_ID`），由 `settings.json` 的 `customApi` 或以下环境变量生成，`settings.json` 字段优先、环境变量补齐缺失值：
 
-| 环境变量 | 说明 |
-| --- | --- |
-| `CUSTOM_API_KEY` | API Key |
-| `CUSTOM_API_ENDPOINT` | Base URL |
+| 环境变量              | 说明                                 |
+| --------------------- | ------------------------------------ |
+| `CUSTOM_API_KEY`      | API Key                              |
+| `CUSTOM_API_ENDPOINT` | Base URL                             |
 | `CUSTOM_API_PROTOCOL` | `anthropic` / `openai` / `responses` |
-| `CUSTOM_MODEL` | 模型 ID |
-| `CUSTOM_MAX_CTX` | 上下文窗口，缺省 `128000` |
+| `CUSTOM_MODEL`        | 模型 ID                              |
+| `CUSTOM_MAX_CTX`      | 上下文窗口，缺省 `128000`            |
 
 自定义 Provider 在设置界面只读，且不会写回 `settings.json`（仅保留原始的 `customApi` 字段）。
 
@@ -378,11 +400,11 @@ interface ProviderResult {
 
 Token 统计由 `src/shared/tokenizer.ts` 基于 `gpt-tokenizer` 完成，按模型自动选择编码（`resolveTokenizer`）：
 
-| 条件 | 编码 |
-| --- | --- |
-| `kind === 'anthropic'` | `cl100k_base`（近似，Anthropic 无公开 tokenizer） |
-| 模型为 `gpt-3.5*`、`gpt-4`、`gpt-4-0*` | `cl100k_base` |
-| 其它（OpenAI Chat / Responses / 自定义） | `o200k_base` |
+| 条件                                     | 编码                                              |
+| ---------------------------------------- | ------------------------------------------------- |
+| `kind === 'anthropic'`                   | `cl100k_base`（近似，Anthropic 无公开 tokenizer） |
+| 模型为 `gpt-3.5*`、`gpt-4`、`gpt-4-0*`   | `cl100k_base`                                     |
+| 其它（OpenAI Chat / Responses / 自定义） | `o200k_base`                                      |
 
 `countTokens(kind, model, text)` / `countMessageTokens(kind, model, messages)` 会按上述编码统计；编码异常时回退到 `ceil(length / 4)`。自动压缩阈值以「模型 `maxCtx` × `settings.autoCompactPercent`%」计算。
 
@@ -443,7 +465,8 @@ const DEFAULT_CONFIG: AppConfig = {
 type ProviderKind = 'anthropic' | 'openai' | 'responses'
 type PermissionLevel = 'read-only' | 'ask' | 'auto' | 'bypass'
 type Locale = 'zh' | 'en'
-type ToolName = 'read' | 'write' | 'edit' | 'run' | 'todoCreate' | 'todoList' | 'todoEdit' | 'webFetch'
+type ToolName =
+  'read' | 'write' | 'edit' | 'run' | 'todoCreate' | 'todoList' | 'todoEdit' | 'webFetch'
 type TodoStatus = 'pending' | 'in_progress' | 'completed'
 type ToolRunStatus = 'running' | 'done' | 'failed'
 type SessionStatus = 'idle' | 'running'
@@ -566,12 +589,12 @@ interface ToolDefinition {
 interface DiffLine {
   type: DiffLineType
   text: string
-  left?: number   // 旧文件行号
-  right?: number  // 新文件行号
+  left?: number // 旧文件行号
+  right?: number // 新文件行号
 }
 
 interface DiffHunk {
-  header: string  // @@ -oldStart,oldCount +newStart,newCount @@
+  header: string // @@ -oldStart,oldCount +newStart,newCount @@
   lines: DiffLine[]
 }
 
@@ -587,7 +610,11 @@ interface FileDiff {
 ### 其他结果类型
 
 ```ts
-interface FileReference { path: string; content: string; truncated: boolean }
+interface FileReference {
+  path: string
+  content: string
+  truncated: boolean
+}
 
 interface CodebaseResult {
   keywords: string[]
@@ -595,29 +622,43 @@ interface CodebaseResult {
   outline: string[]
 }
 
-interface GitBranches { current: string; branches: string[] }
-interface GitSwitchResult { ok: boolean; current?: string; error?: string }
-interface CompactResult { ok: boolean; summary?: string; error?: string }
-interface SessionExportResult { canceled: boolean; filePath?: string }
+interface GitBranches {
+  current: string
+  branches: string[]
+}
+interface GitSwitchResult {
+  ok: boolean
+  current?: string
+  error?: string
+}
+interface CompactResult {
+  ok: boolean
+  summary?: string
+  error?: string
+}
+interface SessionExportResult {
+  canceled: boolean
+  filePath?: string
+}
 ```
 
 ---
 
 ## 10. 限制与常量
 
-| 项 | 值 | 说明 |
-| --- | --- | --- |
-| Agent 最大轮次 | 12 | 单次运行的模型/工具循环上限 |
-| 工具输出上限 | 20,000 字符 | `read` / `run` / `webFetch` |
-| 命令默认超时 | 60,000 ms | `run` |
-| 命令缓冲上限 | 10 MB | `run` |
-| 会话压缩输入上限 | 120,000 字符 | `session:compact` |
-| 工作区文件上限 | 2,000 个 / 深度 12 | `workspace:files` |
-| 引用读取上限 | 64 KB/文件、256 KB 总量 | `readReferences` |
-| 代码检索扫描上限 | 1,500 文件 / 8 MB | `searchCodebase` |
-| 代码检索返回文件 | 6 个、每个 12 KB | `searchCodebase` |
-| 代码检索 outline | 160 项 | `searchCodebase` |
-| Diff 上下文行数 | 3 | `diff.ts` |
-| Diff DP 单元格上限 | 1,000,000 | 超过则退化为整段增删 |
-| Anthropic `max_tokens` | 4,096 | Anthropic 请求 |
-| Provider 错误正文截断 | 500 字符 | 各供应商错误消息 |
+| 项                     | 值                      | 说明                        |
+| ---------------------- | ----------------------- | --------------------------- |
+| Agent 最大轮次         | 12                      | 单次运行的模型/工具循环上限 |
+| 工具输出上限           | 20,000 字符             | `read` / `run` / `webFetch` |
+| 命令默认超时           | 60,000 ms               | `run`                       |
+| 命令缓冲上限           | 10 MB                   | `run`                       |
+| 会话压缩输入上限       | 120,000 字符            | `session:compact`           |
+| 工作区文件上限         | 2,000 个 / 深度 12      | `workspace:files`           |
+| 引用读取上限           | 64 KB/文件、256 KB 总量 | `readReferences`            |
+| 代码检索扫描上限       | 1,500 文件 / 8 MB       | `searchCodebase`            |
+| 代码检索返回文件       | 6 个、每个 12 KB        | `searchCodebase`            |
+| 代码检索 outline       | 160 项                  | `searchCodebase`            |
+| Diff 上下文行数        | 3                       | `diff.ts`                   |
+| Diff DP 单元格上限     | 1,000,000               | 超过则退化为整段增删        |
+| Anthropic `max_tokens` | 4,096                   | Anthropic 请求              |
+| Provider 错误正文截断  | 500 字符                | 各供应商错误消息            |

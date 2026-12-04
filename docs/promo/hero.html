@@ -175,7 +175,13 @@
         inset: 0;
         background:
           radial-gradient(120% 100% at 52% 46%, transparent 44%, rgba(0, 0, 0, 0.42) 100%),
-          linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 26%, transparent 76%, rgba(0, 0, 0, 0.34));
+          linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.28),
+            transparent 26%,
+            transparent 76%,
+            rgba(0, 0, 0, 0.34)
+          );
         z-index: 3;
         pointer-events: none;
       }
@@ -239,8 +245,8 @@
           -3.13px 3.13px 0 0 #f4ecdb,
           -3.52px 3.52px 0 0 #f3ead7,
           -3.91px 3.91px 0 0 #f2e8d4,
-          -4.30px 4.30px 0 0 #f0e6d1,
-          -4.70px 4.70px 0 0 #efe4ce,
+          -4.3px 4.3px 0 0 #f0e6d1,
+          -4.7px 4.7px 0 0 #efe4ce,
           -5.09px 5.09px 0 0 #eee2ca,
           -5.48px 5.48px 0 0 #ebdec6,
           -5.87px 5.87px 0 0 #e8dbc2,
@@ -251,7 +257,7 @@
           -7.83px 7.83px 0 0 #d8c9ad,
           -8.22px 8.22px 0 0 #d5c6a8,
           -8.61px 8.61px 0 0 #d2c2a4,
-          -9.00px 9.00px 0 0 #cfbfa0,
+          -9px 9px 0 0 #cfbfa0,
           -9.39px 9.39px 0 0 #cbbb9c,
           -9.78px 9.78px 0 0 #c6b798,
           -10.17px 10.17px 0 0 #c2b294,
@@ -262,8 +268,8 @@
           -12.13px 12.13px 0 0 #ac9d80,
           -12.52px 12.52px 0 0 #a8997c,
           -12.91px 12.91px 0 0 #a49578,
-          -13.30px 13.30px 0 0 #9d8e73,
-          -13.70px 13.70px 0 0 #96886e,
+          -13.3px 13.3px 0 0 #9d8e73,
+          -13.7px 13.7px 0 0 #96886e,
           -14.09px 14.09px 0 0 #8f8269,
           -14.48px 14.48px 0 0 #887b64,
           -14.87px 14.87px 0 0 #81755f,
@@ -274,7 +280,7 @@
           -16.83px 16.83px 0 0 #5f5545,
           -17.22px 17.22px 0 0 #584f3f,
           -17.61px 17.61px 0 0 #51483a,
-          -18.00px 18.00px 0 0 #4a4235,
+          -18px 18px 0 0 #4a4235,
           0 1px 0 rgba(255, 255, 255, 0.5) inset,
           0 68px 130px -30px rgba(0, 0, 0, 0.8),
           0 26px 50px -18px rgba(0, 0, 0, 0.55);
@@ -1045,9 +1051,13 @@
                 </div>
                 <div class="tb-drag"></div>
                 <div class="tb-controls">
-                  <span class="tb-btn"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14" /></svg></span>
+                  <span class="tb-btn"
+                    ><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14" /></svg
+                  ></span>
                   <span class="tb-btn">
-                    <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+                    <svg class="icon" viewBox="0 0 24 24">
+                      <rect x="6" y="6" width="12" height="12" rx="1.5" />
+                    </svg>
                   </span>
                   <span class="tb-btn close">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -1080,7 +1090,8 @@
                     </div>
                     <div class="search">
                       <svg class="icon sm" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
                       </svg>
                       <span>搜索任务</span>
                     </div>
@@ -1158,7 +1169,8 @@
                         <span class="sep">/</span>
                         <span class="chip">
                           <svg class="icon sm" viewBox="0 0 24 24">
-                            <circle cx="6" cy="6" r="2.4" /><circle cx="6" cy="18" r="2.4" />
+                            <circle cx="6" cy="6" r="2.4" />
+                            <circle cx="6" cy="18" r="2.4" />
                             <circle cx="18" cy="8" r="2.4" />
                             <path d="M6 8.4v7.2M18 10.4c0 3.2-3.6 3.6-3.6 5.2" />
                           </svg>
@@ -1168,7 +1180,9 @@
                     </div>
                     <div class="topbar-right">
                       <span class="status">
-                        <svg class="icon sm" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
+                        <svg class="icon sm" viewBox="0 0 24 24">
+                          <path d="m5 12.5 4.5 4.5L19 7" />
+                        </svg>
                         已完成
                       </span>
                       <span class="btn-ghost">
@@ -1191,8 +1205,8 @@
                     <div class="convo">
                       <div class="msg-user">
                         <div class="bubble">
-                          把会话存储从 settings.json 拆到工作区的 .rp/session
-                          目录，并保证旧的 rp-config.json 能自动迁移过来。
+                          把会话存储从 settings.json 拆到工作区的 .rp/session 目录，并保证旧的
+                          rp-config.json 能自动迁移过来。
                         </div>
                       </div>
 
@@ -1244,7 +1258,10 @@
                           </div>
 
                           <p class="prose">
-                            会话读写已经挪到 <span class="inline-code">.rp/session</span>，旧配置会在首次启动时自动迁移。类型检查通过，迁移逻辑补了 3 个单元测试。
+                            会话读写已经挪到
+                            <span class="inline-code">.rp/session</span
+                            >，旧配置会在首次启动时自动迁移。类型检查通过，迁移逻辑补了 3
+                            个单元测试。
                           </p>
 
                           <div class="diff-card">
@@ -1294,7 +1311,8 @@
                           </span>
                           <span class="pill">
                             <svg class="icon sm" viewBox="0 0 24 24">
-                              <circle cx="6" cy="6" r="2.4" /><circle cx="6" cy="18" r="2.4" />
+                              <circle cx="6" cy="6" r="2.4" />
+                              <circle cx="6" cy="18" r="2.4" />
                               <circle cx="18" cy="8" r="2.4" />
                               <path d="M6 8.4v7.2M18 10.4c0 3.2-3.6 3.6-3.6 5.2" />
                             </svg>

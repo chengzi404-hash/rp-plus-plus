@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { isAbsolute, join, relative, sep } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type {
   AgentEvent,
   AppConfig,
@@ -21,6 +21,7 @@ import {
   listWorkspaceFiles,
   readReferences,
   searchCodebase,
+  stageExternalFile,
   switchBranch
 } from './workspace'
 
@@ -143,8 +144,9 @@ export function registerIpc(): void {
 
   ipcMain.handle('skills:list', () => listSkills(getConfig().workspace).map(toInfo))
 
-  ipcMain.handle('workspace:pickFiles', async (event): Promise<string[]> => {
+  ipcMain.handle('workspace:pickFiles', async (event, sessionId?: string): Promise<string[]> => {
     const workspace = getConfig().workspace || process.cwd()
+    const root = resolve(workspace)
     const window = BrowserWindow.fromWebContents(event.sender) ?? undefined
     const options = {
       title: 'Reference files',
@@ -155,14 +157,26 @@ export function registerIpc(): void {
       ? await dialog.showOpenDialog(window, options)
       : await dialog.showOpenDialog(options)
     if (result.canceled) return []
-    return result.filePaths
-      .map((file) => relative(workspace, file))
-      .filter((file) => file.length > 0 && !file.startsWith('..') && !isAbsolute(file))
-      .map((file) => file.split(sep).join('/'))
+
+    const paths: string[] = []
+    for (const file of result.filePaths) {
+      const rel = relative(root, file)
+      if (rel.length > 0 && !rel.startsWith('..') && !isAbsolute(rel)) {
+        paths.push(rel.split(sep).join('/'))
+        continue
+      }
+      try {
+        paths.push(stageExternalFile(root, sessionId ?? '', file))
+      } catch {
+        // Keep the original path so readReferences can report the failure.
+        paths.push(file)
+      }
+    }
+    return paths
   })
 
-  ipcMain.handle('workspace:readReferences', (_event, paths: string[]) =>
-    readReferences(getConfig().workspace, paths)
+  ipcMain.handle('workspace:readReferences', (_event, paths: string[], sessionId?: string) =>
+    readReferences(getConfig().workspace, paths, sessionId ?? 'unsaved')
   )
 
   ipcMain.handle('codebase:context', (_event, query: string) =>

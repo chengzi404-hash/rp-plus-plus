@@ -25,8 +25,8 @@ export interface RpApi {
   openWorkspace(target: OpenTarget): Promise<boolean>
   listWorkspaceFiles(): Promise<string[]>
   listSkills(): Promise<SkillInfo[]>
-  pickReferenceFiles(): Promise<string[]>
-  readReferences(paths: string[]): Promise<FileReference[]>
+  pickReferenceFiles(sessionId?: string): Promise<string[]>
+  readReferences(paths: string[], sessionId?: string): Promise<FileReference[]>
   searchCodebase(query: string): Promise<CodebaseResult>
   listBranches(): Promise<GitBranches>
   switchBranch(branch: string): Promise<GitSwitchResult>

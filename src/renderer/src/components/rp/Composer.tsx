@@ -22,6 +22,7 @@ interface ComposerProps {
   branches: string[]
   notice: ComposerNotice | null
   files: string[]
+  sessionId: string | null
   onSend: (text: string) => void
   onStop: () => void
   onSelectModel: (providerId: string, model: string) => void
@@ -133,7 +134,7 @@ function Composer(props: ComposerProps): React.JSX.Element {
   }
 
   const pickReferences = async (): Promise<void> => {
-    const paths = await api.pickReferenceFiles()
+    const paths = await api.pickReferenceFiles(props.sessionId ?? undefined)
     if (paths.length === 0) return
     insertAtCursor(paths.map((path) => `@${path}`).join(' '))
   }

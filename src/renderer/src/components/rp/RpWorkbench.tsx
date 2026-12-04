@@ -349,15 +349,6 @@ function Workbench({
       if (!trimmed || streaming || compacting) return
 
       setNotice(null)
-      const wantsCodebase = /(^|\s)@codebase\b/.test(trimmed)
-      const referencePaths = extractReferences(trimmed).filter((path) => path !== 'codebase')
-      const [references, codebase] = await Promise.all([
-        referencePaths.length > 0
-          ? api.readReferences(referencePaths)
-          : Promise.resolve<FileReference[]>([]),
-        wantsCodebase ? api.searchCodebase(trimmed) : Promise.resolve<CodebaseResult | null>(null)
-      ])
-
       setApproval(null)
       let session = sessionsRef.current.find((item) => item.id === activeIdRef.current)
       if (!session) {
@@ -372,6 +363,16 @@ function Workbench({
         commit([session, ...sessionsRef.current])
         activate(session.id)
       }
+
+      const wantsCodebase = /(^|\s)@codebase\b/.test(trimmed)
+      const referencePaths = extractReferences(trimmed).filter((path) => path !== 'codebase')
+      const currentSessionId = session.id
+      const [references, codebase] = await Promise.all([
+        referencePaths.length > 0
+          ? api.readReferences(referencePaths, currentSessionId)
+          : Promise.resolve<FileReference[]>([]),
+        wantsCodebase ? api.searchCodebase(trimmed) : Promise.resolve<CodebaseResult | null>(null)
+      ])
 
       const activeProvider = config.providers.find(
         (provider) => provider.id === config.settings.activeProviderId
@@ -704,6 +705,7 @@ function Workbench({
             branches={branches}
             notice={notice}
             files={files}
+            sessionId={activeId}
             onSend={send}
             onStop={stop}
             onSelectModel={selectModel}

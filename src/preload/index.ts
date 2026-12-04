@@ -29,9 +29,10 @@ const api = {
     ipcRenderer.invoke('workspace:open', target),
   listWorkspaceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:files'),
   listSkills: (): Promise<SkillInfo[]> => ipcRenderer.invoke('skills:list'),
-  pickReferenceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:pickFiles'),
-  readReferences: (paths: string[]): Promise<FileReference[]> =>
-    ipcRenderer.invoke('workspace:readReferences', paths),
+  pickReferenceFiles: (sessionId?: string): Promise<string[]> =>
+    ipcRenderer.invoke('workspace:pickFiles', sessionId),
+  readReferences: (paths: string[], sessionId?: string): Promise<FileReference[]> =>
+    ipcRenderer.invoke('workspace:readReferences', paths, sessionId),
   searchCodebase: (query: string): Promise<CodebaseResult> =>
     ipcRenderer.invoke('codebase:context', query),
   listBranches: (): Promise<GitBranches> => ipcRenderer.invoke('git:branches'),

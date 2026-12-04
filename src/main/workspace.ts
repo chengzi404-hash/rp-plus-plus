@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import type { Dirent } from 'node:fs'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import type { CodebaseResult, FileReference, GitBranches, GitSwitchResult } from '../shared/types'
 import {
@@ -108,8 +108,94 @@ const STOP_WORDS = new Set([
   'also'
 ])
 
+const FILES_DIR = 'files'
+const STAGED_SEGMENT = 'staged'
+const FILES_GITIGNORE = '# Ignore All files\n*\n'
+
 function rootFor(workspace: string): string {
   return workspace.length > 0 ? workspace : process.cwd()
+}
+
+function isInsideRoot(root: string, target: string): boolean {
+  const rel = relative(root, target)
+  return rel.length > 0 && !rel.startsWith('..') && !isAbsolute(rel)
+}
+
+function sanitizeSegment(value: string): string {
+  return value.replace(/[^A-Za-z0-9._-]/g, '_')
+}
+
+function sanitizeFileName(name: string): string {
+  const cleaned = name
+    .replace(/[\s@]+/g, '_')
+    .replace(/[\\/:*?"<>|]/g, '_')
+    .trim()
+  return cleaned.length > 0 ? cleaned : 'file'
+}
+
+function ensureFilesIgnore(root: string): void {
+  const ignoreFile = join(root, '.rp', FILES_DIR, '.gitignore')
+  if (existsSync(ignoreFile)) return
+  mkdirSync(join(root, '.rp', FILES_DIR), { recursive: true })
+  writeFileSync(ignoreFile, FILES_GITIGNORE, 'utf8')
+}
+
+// Copies a file from outside the workspace into .rp/files/<sessionId>/ and returns
+// its workspace-relative POSIX path so it can be referenced like a normal file.
+export function stageExternalFile(root: string, sessionId: string, source: string): string {
+  ensureFilesIgnore(root)
+  const dir = join(root, '.rp', FILES_DIR, sanitizeSegment(sessionId) || STAGED_SEGMENT)
+  mkdirSync(dir, { recursive: true })
+
+  const data = readFileSync(source)
+  const safe = sanitizeFileName(basename(source))
+  const ext = extname(safe)
+  const stem = safe.slice(0, safe.length - ext.length) || 'file'
+  let name = safe
+  let index = 1
+
+  while (existsSync(join(dir, name))) {
+    const existing = join(dir, name)
+    try {
+      if (readFileSync(existing).equals(data)) {
+        return relative(root, existing).split(sep).join('/')
+      }
+    } catch {
+      // ignore unreadable existing file and pick a new name
+    }
+    name = `${stem}-${index}${ext}`
+    index += 1
+  }
+
+  const dest = join(dir, name)
+  writeFileSync(dest, data)
+  return relative(root, dest).split(sep).join('/')
+}
+
+function stagedPrefix(): string {
+  return ['.rp', FILES_DIR, STAGED_SEGMENT, ''].join('/')
+}
+
+// Files picked before a session exists land in .rp/files/staged/. Once a real
+// session id is known, also copy them under .rp/files/<sessionId>/ so every
+// reference lives beside the session it belongs to. The staged copy is kept so
+// resending the same @path keeps working.
+function promoteStagedFile(root: string, sessionId: string, rel: string): string {
+  const prefix = stagedPrefix()
+  const normalized = rel.split(sep).join('/')
+  if (!normalized.startsWith(prefix)) return rel
+
+  const target = sanitizeSegment(sessionId)
+  if (!target || target === STAGED_SEGMENT) return rel
+
+  const source = join(root, normalized)
+  try {
+    if (!statSync(source).isFile()) return rel
+  } catch {
+    return rel
+  }
+
+  return stageExternalFile(root, sessionId, source)
 }
 
 export function listWorkspaceFiles(workspace: string): string[] {
@@ -141,7 +227,11 @@ export function listWorkspaceFiles(workspace: string): string[] {
   return files.sort((a, b) => a.localeCompare(b))
 }
 
-export async function readReferences(workspace: string, paths: string[]): Promise<FileReference[]> {
+export async function readReferences(
+  workspace: string,
+  paths: string[],
+  sessionId = 'unsaved'
+): Promise<FileReference[]> {
   const root = resolve(rootFor(workspace))
   const seen = new Set<string>()
   const refs: FileReference[] = []
@@ -149,9 +239,40 @@ export async function readReferences(workspace: string, paths: string[]): Promis
 
   for (const raw of paths) {
     if (typeof raw !== 'string' || raw.length === 0) continue
-    const target = resolve(root, raw)
-    const rel = relative(root, target)
-    if (rel.length === 0 || rel.startsWith('..') || isAbsolute(rel)) continue
+    if (total >= MAX_TOTAL_BYTES) break
+
+    let target = resolve(root, raw)
+    let rel = relative(root, target)
+
+    if (!isInsideRoot(root, target)) {
+      // Files outside the workspace are copied into .rp/files/<sessionId>/ first
+      // so they can be referenced with a stable, workspace-relative path.
+      let staged: string
+      try {
+        const stat = statSync(target)
+        if (!stat.isFile()) continue
+        staged = stageExternalFile(root, sessionId, target)
+      } catch {
+        const key = raw.split(sep).join('/')
+        if (!seen.has(key)) {
+          seen.add(key)
+          refs.push({
+            path: key,
+            content:
+              '[Could not read this file. It may have been moved, deleted, or is not accessible.]',
+            truncated: false
+          })
+        }
+        continue
+      }
+      rel = staged
+      target = join(root, staged)
+    } else if (rel.split(sep).join('/').startsWith(stagedPrefix())) {
+      rel = promoteStagedFile(root, sessionId, rel)
+      target = join(root, rel)
+    }
+
+    if (rel.length === 0) continue
 
     const key = rel.split(sep).join('/')
     if (seen.has(key)) continue

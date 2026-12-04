@@ -45,10 +45,10 @@ export const api = {
   listWorkspaceFiles: (): Promise<string[]> =>
     bridge ? bridge.listWorkspaceFiles() : Promise.resolve([]),
   listSkills: (): Promise<SkillInfo[]> => (bridge ? bridge.listSkills() : Promise.resolve([])),
-  pickReferenceFiles: (): Promise<string[]> =>
-    bridge ? bridge.pickReferenceFiles() : Promise.resolve([]),
-  readReferences: (paths: string[]): Promise<FileReference[]> =>
-    bridge ? bridge.readReferences(paths) : Promise.resolve([]),
+  pickReferenceFiles: (sessionId?: string): Promise<string[]> =>
+    bridge ? bridge.pickReferenceFiles(sessionId) : Promise.resolve([]),
+  readReferences: (paths: string[], sessionId?: string): Promise<FileReference[]> =>
+    bridge ? bridge.readReferences(paths, sessionId) : Promise.resolve([]),
   searchCodebase: (query: string): Promise<CodebaseResult> =>
     bridge
       ? bridge.searchCodebase(query)
