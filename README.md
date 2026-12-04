@@ -262,6 +262,9 @@ description: 准备发布说明、版本号与 GitHub Release
 | `npm run dev`                         | 开发模式（热更新）        |
 | `npm run start`                       | 预览已构建产物            |
 | `npm run typecheck`                   | 主进程 + 渲染进程类型检查 |
+| `npm run test`                        | 运行 Vitest 单元测试      |
+| `npm run test:watch`                  | 监听模式运行测试          |
+| `npm run test:coverage`               | 运行测试并生成覆盖率报告  |
 | `npm run lint`                        | ESLint                    |
 | `npm run format`                      | Prettier                  |
 | `npm run build`                       | 类型检查并构建到 `out/`   |
