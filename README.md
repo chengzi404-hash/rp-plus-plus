@@ -17,6 +17,11 @@
     </i>
 </div>
 
+<div style="text-align: center;">
+    </br>
+    <img src="docs/promo/rp-hero.png" alt="Rp++ 界面预览" width="100%">
+</div>
+
 ## 功能特性
 
 - **受限供应商**：仅允许使用白名单内置 Provider（OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot），并可通过环境变量或 `settings.json` 配置一个自定义 Provider 作为兜底；Provider 定义在界面中只读，不可随意新增或修改。
@@ -123,14 +128,14 @@ npm run prod         # Windows 生产构建
 - 文本文件按 UTF-8 读取；单文件上限 64KB、单轮总上限 256KB，超出会标记截断。
 - 文档会先本地提取为文本：
 
-| 格式 | 解析方式 |
-| --- | --- |
-| `.pdf` | `unpdf`（PDF.js，本地） |
-| `.docx` / `.docm` | `mammoth` |
-| `.doc` | `word-extractor` |
-| `.pptx` / `.pptm` | `fflate` 解包并提取幻灯片文本 |
-| `.xlsx` / `.xls` / `.xlsm` | `xlsx`（每个工作表转为 CSV 文本） |
-| `.ppt` | 旧版格式不支持，会提示转换为 `.pptx` |
+| 格式                       | 解析方式                             |
+| -------------------------- | ------------------------------------ |
+| `.pdf`                     | `unpdf`（PDF.js，本地）              |
+| `.docx` / `.docm`          | `mammoth`                            |
+| `.doc`                     | `word-extractor`                     |
+| `.pptx` / `.pptm`          | `fflate` 解包并提取幻灯片文本        |
+| `.xlsx` / `.xls` / `.xlsm` | `xlsx`（每个工作表转为 CSV 文本）    |
+| `.ppt`                     | 旧版格式不支持，会提示转换为 `.pptx` |
 
 限制：
 
@@ -215,12 +220,12 @@ npm run prod         # Windows 生产构建
 
 ## 脚本
 
-| 命令 | 说明 |
-| --- | --- |
-| `npm run dev` | 开发模式（热更新） |
-| `npm run start` | 预览已构建产物 |
-| `npm run typecheck` | 主进程 + 渲染进程类型检查 |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier |
-| `npm run build` | 类型检查并构建到 `out/` |
-| `npm run build:win` / `mac` / `linux` | 打包对应平台 |
+| 命令                                  | 说明                      |
+| ------------------------------------- | ------------------------- |
+| `npm run dev`                         | 开发模式（热更新）        |
+| `npm run start`                       | 预览已构建产物            |
+| `npm run typecheck`                   | 主进程 + 渲染进程类型检查 |
+| `npm run lint`                        | ESLint                    |
+| `npm run format`                      | Prettier                  |
+| `npm run build`                       | 类型检查并构建到 `out/`   |
+| `npm run build:win` / `mac` / `linux` | 打包对应平台              |
