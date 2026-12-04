@@ -126,12 +126,24 @@ npm run prod         # Windows 生产构建
 
 ## 技能（Skills）
 
-技能兼容 [OpenCode 技能格式](https://opencode.ai/docs/skills/)，放在以下任一目录即可自动发现（后者覆盖前者）：
+技能兼容 [OpenCode 技能格式](https://opencode.ai/docs/skills/)。应用会从以下目录发现技能，并自动迁移到工作区的 `.rp/skills/` 统一管理：
 
-- 全局：`~/.claude/skills`、`~/.agents/skills`、`~/.config/opencode/skills`
-- 项目：`<workspace>/.claude/skills`、`<workspace>/.agents/skills`、`<workspace>/.opencode/skills`
+- 项目：`<workspace>/.opencode/skills`、`<workspace>/.claude/skills`、`<workspace>/.agents/skills`
+- 全局：`~/.config/opencode/skills`、`~/.claude/skills`、`~/.agents/skills`
 
-每个技能可以是根级 `skills/review.md`，或目录形式 `skills/git-release/SKILL.md`；技能 ID 由路径决定（目录名或文件名）。frontmatter 支持：
+加载优先级：`.rp/skills` 最高，其后依次为 `.opencode/skills`、`.claude/skills`、`.agents/skills` 以及用户主目录下的同名目录（同 ID 后者被前者覆盖）。
+
+每个技能可以是根级 `skills/review.md`，或目录形式 `skills/git-release/SKILL.md`；技能 ID 由路径决定（目录名或文件名）。自动发现的技能迁移到 `.rp/skills/<id>/` 后，其 `method` 记为 `migration`；直接放入 `.rp/skills/`（没有 manifest）的技能会被标记为 `manual`；`marketplace` 为预留值。目录结构：
+
+```
+<workspace>/.rp/skills/
+├── manifest.json            # 所有已安装技能的索引
+└── git-release/
+    ├── manifest.json        # 该技能的下载方式（method）
+    └── SKILL.md
+```
+
+frontmatter 支持：
 
 ```markdown
 ---

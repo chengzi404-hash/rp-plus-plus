@@ -18,12 +18,15 @@ export const TOOL_NAMES = [
 
 export type ToolName = (typeof TOOL_NAMES)[number]
 
+export type SkillMethod = 'marketplace' | 'migration' | 'manual'
+
 export interface SkillInfo {
   id: string
   name: string
   description: string
   path: string
   baseDir: string
+  method: SkillMethod
 }
 
 export interface Skill extends SkillInfo {

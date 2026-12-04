@@ -546,6 +546,14 @@
   color: var(--cx-text-2);
 }
 
+.cx-skill-method {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--cx-hover);
+  font-size: 10.5px;
+  color: var(--cx-text-2);
+}
+
 .cx-skill-desc {
   margin: 0;
   font-size: 12px;

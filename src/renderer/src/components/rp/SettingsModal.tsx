@@ -295,6 +295,7 @@ function SettingsModal({
                     <div className="cx-skill-head">
                       <span className="cx-skill-name">{skill.name}</span>
                       <code className="cx-skill-id">{skill.id}</code>
+                      <span className="cx-skill-method">{t(`skillMethod.${skill.method}`)}</span>
                     </div>
                     {skill.description && <p className="cx-skill-desc">{skill.description}</p>}
                     <span className="cx-skill-path">{skill.path}</span>
