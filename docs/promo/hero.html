@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rp++ — 宣传图</title>
+    <style>
+      /* ------------------------------------------------------------------ */
+      /* Poster tokens                                                      */
+      /* ------------------------------------------------------------------ */
+
+      :root {
+        /* product tokens, taken from the real renderer */
+        --cx-bg: #ffffff;
+        --cx-sidebar: #f7f7f5;
+        --cx-panel: #f5f5f2;
+        --cx-panel-2: #f1f1ee;
+        --cx-hover: #ecece8;
+        --cx-active: #e8e8e3;
+        --cx-border: #e3e3dd;
+        --cx-border-soft: #ecece7;
+        --cx-text: #1a1a1a;
+        --cx-text-2: #55554f;
+        /* Darkened from the app's #8d8d88 for the poster: this is a still
+           viewed at a distance, so secondary text has to clear 4.5:1. */
+        --cx-text-3: #6b6b63;
+        --cx-green: #1a7f37;
+        --cx-red: #cf222e;
+        --cx-amber: #9a6700;
+        --cx-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', Menlo, monospace;
+
+        /* stage tokens */
+        --stage: #171715;
+        --stage-warm: #1e1c18;
+        --key: 255 232 196;
+        --rim: 255 244 224;
+
+        --ui: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--stage);
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        font-family: var(--ui);
+        color: #fff;
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Poster canvas                                                      */
+      /* ------------------------------------------------------------------ */
+
+      .poster {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background:
+          radial-gradient(70% 60% at 4% 46%, rgb(var(--key) / 0.1), transparent 60%),
+          radial-gradient(70% 60% at 92% 96%, #1d1b17, transparent 62%),
+          linear-gradient(160deg, #1b1916 0%, #151412 46%, #100f0d 100%);
+        isolation: isolate;
+      }
+
+      /* Studio key light: a softbox just off the lit edge of the window. Its
+         falloff is tight so the rest of the stage stays genuinely dark. */
+      .key-light {
+        position: absolute;
+        top: 130px;
+        left: -60px;
+        width: 700px;
+        height: 780px;
+        background: radial-gradient(
+          44% 46% at 58% 46%,
+          rgb(var(--key) / 0.26),
+          rgb(var(--key) / 0.09) 46%,
+          transparent 70%
+        );
+        filter: blur(52px);
+        transform: rotate(8deg);
+        mix-blend-mode: screen;
+        z-index: 0;
+      }
+
+      /* A narrow beam raking the lit face, so the light has a direction. */
+      .beam {
+        position: absolute;
+        top: -6%;
+        left: 6%;
+        width: 210px;
+        height: 1120px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgb(var(--rim) / 0.14) 44%,
+          rgb(var(--rim) / 0.04) 68%,
+          transparent
+        );
+        filter: blur(28px);
+        transform: rotate(13deg);
+        mix-blend-mode: screen;
+        z-index: 0;
+      }
+
+      /* Floor: contact shadow under the body + a warm pool thrown by the key. */
+      .floor {
+        position: absolute;
+        left: -120px;
+        bottom: -60px;
+        width: 1180px;
+        height: 420px;
+        transform: rotate(-8deg);
+        background: radial-gradient(
+          50% 50% at 50% 50%,
+          rgb(var(--key) / 0.2),
+          rgb(var(--key) / 0.06) 48%,
+          transparent 74%
+        );
+        filter: blur(44px);
+        z-index: 0;
+      }
+
+      /* Hard-ish contact shadow so the body sits on the stage, not floats. */
+      .contact {
+        position: absolute;
+        left: 232px;
+        top: 826px;
+        width: 1000px;
+        height: 118px;
+        transform: skewX(-40deg) rotate(-1deg);
+        background: radial-gradient(
+          50% 50% at 42% 50%,
+          rgba(0, 0, 0, 0.6),
+          rgba(0, 0, 0, 0.22) 46%,
+          transparent 74%
+        );
+        filter: blur(22px);
+        z-index: 1;
+      }
+
+      /* Light spilling off the lit left edge onto the stage. */
+      .spill {
+        position: absolute;
+        top: 150px;
+        left: 210px;
+        width: 380px;
+        height: 700px;
+        z-index: 1;
+        background: radial-gradient(
+          44% 46% at 26% 50%,
+          rgb(var(--rim) / 0.2),
+          rgb(var(--rim) / 0.06) 46%,
+          transparent 72%
+        );
+        filter: blur(40px);
+        mix-blend-mode: screen;
+      }
+
+      .vignette {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(120% 100% at 52% 46%, transparent 44%, rgba(0, 0, 0, 0.42) 100%),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 26%, transparent 76%, rgba(0, 0, 0, 0.34));
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      /* Film grain: keeps the flat CSS from reading as vector art. */
+      .grain {
+        position: absolute;
+        inset: -20%;
+        z-index: 4;
+        opacity: 0.055;
+        pointer-events: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");
+        mix-blend-mode: overlay;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* 3D stage                                                           */
+      /* ------------------------------------------------------------------ */
+
+      .stage {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        /* Camera sits left of the window's left edge and slightly above its
+           middle. Because the vanishing point is outside the object, the side
+           wall recedes away from the face instead of collapsing onto it. */
+        perspective: 2500px;
+        perspective-origin: 6% 30%;
+      }
+
+      .win {
+        position: absolute;
+        top: 104px;
+        left: 206px;
+        width: 1120px;
+        height: 728px;
+        transform-style: preserve-3d;
+        transform: rotateY(26deg) rotateX(3.5deg) rotateZ(-1.6deg);
+      }
+
+      /* The window itself.
+         Its thickness is a hard box-shadow silhouette offset down-left in
+         local space: the union of that far silhouette and the face is
+         exactly the solid between them, so the sides read as one continuous
+         body with no seams at the rounded corners. */
+      .win-face {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--cx-bg);
+        box-shadow:
+          -0.39px 0.39px 0 0 #fefaf1,
+          -0.78px 0.78px 0 0 #fcf8ee,
+          -1.17px 1.17px 0 0 #fbf6ea,
+          -1.57px 1.57px 0 0 #faf4e7,
+          -1.96px 1.96px 0 0 #f8f2e4,
+          -2.35px 2.35px 0 0 #f7f0e1,
+          -2.74px 2.74px 0 0 #f6eede,
+          -3.13px 3.13px 0 0 #f4ecdb,
+          -3.52px 3.52px 0 0 #f3ead7,
+          -3.91px 3.91px 0 0 #f2e8d4,
+          -4.30px 4.30px 0 0 #f0e6d1,
+          -4.70px 4.70px 0 0 #efe4ce,
+          -5.09px 5.09px 0 0 #eee2ca,
+          -5.48px 5.48px 0 0 #ebdec6,
+          -5.87px 5.87px 0 0 #e8dbc2,
+          -6.26px 6.26px 0 0 #e4d7be,
+          -6.65px 6.65px 0 0 #e1d4b9,
+          -7.04px 7.04px 0 0 #ded0b5,
+          -7.43px 7.43px 0 0 #dbcdb1,
+          -7.83px 7.83px 0 0 #d8c9ad,
+          -8.22px 8.22px 0 0 #d5c6a8,
+          -8.61px 8.61px 0 0 #d2c2a4,
+          -9.00px 9.00px 0 0 #cfbfa0,
+          -9.39px 9.39px 0 0 #cbbb9c,
+          -9.78px 9.78px 0 0 #c6b798,
+          -10.17px 10.17px 0 0 #c2b294,
+          -10.57px 10.57px 0 0 #beae90,
+          -10.96px 10.96px 0 0 #b9aa8c,
+          -11.35px 11.35px 0 0 #b5a688,
+          -11.74px 11.74px 0 0 #b1a184,
+          -12.13px 12.13px 0 0 #ac9d80,
+          -12.52px 12.52px 0 0 #a8997c,
+          -12.91px 12.91px 0 0 #a49578,
+          -13.30px 13.30px 0 0 #9d8e73,
+          -13.70px 13.70px 0 0 #96886e,
+          -14.09px 14.09px 0 0 #8f8269,
+          -14.48px 14.48px 0 0 #887b64,
+          -14.87px 14.87px 0 0 #81755f,
+          -15.26px 15.26px 0 0 #7a6f59,
+          -15.65px 15.65px 0 0 #736854,
+          -16.04px 16.04px 0 0 #6d624f,
+          -16.43px 16.43px 0 0 #665b4a,
+          -16.83px 16.83px 0 0 #5f5545,
+          -17.22px 17.22px 0 0 #584f3f,
+          -17.61px 17.61px 0 0 #51483a,
+          -18.00px 18.00px 0 0 #4a4235,
+          0 1px 0 rgba(255, 255, 255, 0.5) inset,
+          0 68px 130px -30px rgba(0, 0, 0, 0.8),
+          0 26px 50px -18px rgba(0, 0, 0, 0.55);
+        font-size: 13px;
+        color: var(--cx-text);
+        font-family: var(--ui);
+      }
+
+      /* Warm rake across the glass + a rim on the lit edge. The wash is kept
+         to the outer few percent so the UI text inside stays fully legible. */
+      .win-face::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            94deg,
+            rgb(var(--rim) / 0.58) 0%,
+            rgb(var(--rim) / 0.24) 2%,
+            rgb(var(--rim) / 0.07) 6%,
+            transparent 13%
+          ),
+          linear-gradient(268deg, rgba(18, 20, 18, 0.16) 0%, transparent 18%);
+        box-shadow:
+          inset 3px 0 7px -4px rgb(var(--rim) / 0.9),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        background: var(--cx-bg);
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Title bar                                                          */
+      /* ------------------------------------------------------------------ */
+
+      .titlebar {
+        display: flex;
+        flex: 0 0 36px;
+        align-items: center;
+        height: 36px;
+        border-bottom: 1px solid var(--cx-border-soft);
+        background: var(--cx-bg);
+      }
+
+      .tb-brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 12px 0 14px;
+        color: var(--cx-text-2);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+      }
+
+      .tb-mark {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 1px solid var(--cx-border);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--cx-text);
+      }
+
+      .tb-drag {
+        flex: 1;
+      }
+
+      .tb-controls {
+        display: flex;
+        align-self: stretch;
+      }
+
+      .tb-btn {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        color: var(--cx-text-2);
+      }
+
+      .tb-btn.close {
+        color: var(--cx-text-2);
+      }
+
+      .icon {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .icon.sm {
+        width: 12px;
+        height: 12px;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Body: sidebar + main                                               */
+      /* ------------------------------------------------------------------ */
+
+      .body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+
+      .sidebar {
+        display: flex;
+        flex: 0 0 264px;
+        flex-direction: column;
+        width: 264px;
+        border-right: 1px solid var(--cx-border-soft);
+        background: var(--cx-sidebar);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 12px 8px 14px;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 27px;
+        height: 27px;
+        border: 1px solid var(--cx-border);
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+
+      .brand-name {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+      }
+
+      .brand-menu {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        margin-left: auto;
+        border-radius: 7px;
+        color: var(--cx-text-2);
+      }
+
+      .side-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 6px 12px 10px;
+      }
+
+      .newtask {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border: 1px solid var(--cx-border);
+        border-radius: 9px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .newtask .hint {
+        margin-left: auto;
+        color: var(--cx-text-3);
+        font-size: 11px;
+      }
+
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 1px solid var(--cx-border);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--cx-text-3);
+        font-size: 12.5px;
+      }
+
+      .tasks {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 1px;
+        min-height: 0;
+        padding: 2px 8px 12px;
+      }
+
+      .task {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 8px 9px;
+        border-radius: 8px;
+        color: var(--cx-text-2);
+      }
+
+      .task.active {
+        background: var(--cx-active);
+        color: var(--cx-text);
+      }
+
+      .dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        margin-top: 5px;
+        border-radius: 50%;
+        background: #c4c4be;
+      }
+
+      .dot.alive {
+        background: var(--cx-green);
+        box-shadow: 0 0 0 3px rgba(26, 127, 55, 0.16);
+      }
+
+      .task-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .task-title {
+        font-size: 12.8px;
+        line-height: 1.35;
+        white-space: nowrap;
+      }
+
+      .task-meta {
+        color: var(--cx-text-3);
+        font-size: 10.5px;
+        font-style: italic;
+      }
+
+      .todo-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border-top: 1px solid var(--cx-border-soft);
+      }
+
+      .todo-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 6px;
+        color: var(--cx-text-3);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .todo {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        color: var(--cx-text-2);
+        font-size: 12px;
+      }
+
+      .todo-dot {
+        width: 6px;
+        height: 6px;
+        border: 1.5px solid var(--cx-text-3);
+        border-radius: 50%;
+      }
+
+      .todo.done {
+        color: var(--cx-text-3);
+        text-decoration: line-through;
+      }
+
+      .todo.done .todo-dot {
+        border-color: var(--cx-green);
+        background: var(--cx-green);
+      }
+
+      .side-footer {
+        padding: 8px 10px;
+        border-top: 1px solid var(--cx-border-soft);
+      }
+
+      .settings-btn {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 9px;
+        border-radius: 8px;
+        color: var(--cx-text-2);
+        font-size: 12.5px;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Main column                                                        */
+      /* ------------------------------------------------------------------ */
+
+      .main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        background: var(--cx-bg);
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 15px 24px 12px;
+        border-bottom: 1px solid var(--cx-border-soft);
+      }
+
+      .task-heading {
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .topbar-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 6px;
+      }
+
+      .repo {
+        color: var(--cx-text-2);
+        font-size: 12px;
+      }
+
+      .sep {
+        color: var(--cx-text-3);
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border: 1px solid var(--cx-border);
+        border-radius: 20px;
+        background: var(--cx-panel);
+        color: var(--cx-text-2);
+        font-size: 11.5px;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border: 1px solid rgba(26, 127, 55, 0.25);
+        border-radius: 20px;
+        background: rgba(26, 127, 55, 0.08);
+        color: var(--cx-green);
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        color: var(--cx-text-2);
+        font-size: 12.5px;
+        font-weight: 500;
+      }
+
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        color: var(--cx-text-2);
+      }
+
+      /* Conversation */
+
+      .conversation {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      .convo {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 18px 28px 10px;
+      }
+
+      .msg-user {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .bubble {
+        max-width: 560px;
+        padding: 12px 15px;
+        border: 1px solid var(--cx-border);
+        border-radius: 14px 14px 4px 14px;
+        background: var(--cx-panel-2);
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+
+      .assistant-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 12px;
+      }
+
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border: 1px solid var(--cx-border);
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+
+      .assistant-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .model-chip {
+        padding: 1px 7px;
+        border: 1px solid var(--cx-border-soft);
+        border-radius: 20px;
+        background: var(--cx-panel);
+        color: #6b6b63;
+        font-size: 10.5px;
+      }
+
+      .assistant-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-left: 35px;
+      }
+
+      .activity {
+        padding: 10px 14px;
+        border: 1px solid var(--cx-border-soft);
+        border-radius: 12px;
+        background: var(--cx-panel);
+      }
+
+      .activity-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 8px;
+        color: var(--cx-text-2);
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+
+      .activity-count {
+        margin-left: auto;
+        color: var(--cx-text-3);
+        font-weight: 400;
+      }
+
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--cx-text-2);
+        font-size: 12.5px;
+      }
+
+      .step .icon {
+        color: var(--cx-green);
+      }
+
+      .step-detail {
+        margin-left: auto;
+        color: var(--cx-text-3);
+        font-family: var(--cx-mono);
+        font-size: 11px;
+      }
+
+      .prose {
+        font-size: 13.5px;
+        line-height: 1.65;
+      }
+
+      .inline-code {
+        padding: 1px 5px;
+        border: 1px solid var(--cx-border-soft);
+        border-radius: 5px;
+        background: var(--cx-panel);
+        color: #8a5c00;
+        font-family: var(--cx-mono);
+        font-size: 12px;
+      }
+
+      .diff-card {
+        overflow: hidden;
+        border: 1px solid var(--cx-border);
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .diff-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--cx-border-soft);
+      }
+
+      .diff-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .diff-stat {
+        display: flex;
+        gap: 10px;
+        font-family: var(--cx-mono);
+        font-size: 12px;
+      }
+
+      .add {
+        color: var(--cx-green);
+      }
+
+      .del {
+        color: var(--cx-red);
+      }
+
+      .diff-file {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 14px;
+        border-top: 1px solid var(--cx-border-soft);
+        color: var(--cx-text-2);
+        font-size: 12px;
+      }
+
+      .diff-file:first-child {
+        border-top: none;
+      }
+
+      .file-status {
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        font-family: var(--cx-mono);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .file-status.M {
+        background: rgba(154, 103, 0, 0.1);
+        color: var(--cx-amber);
+      }
+
+      .file-status.A {
+        background: rgba(26, 127, 55, 0.1);
+        color: var(--cx-green);
+      }
+
+      .file-path {
+        color: var(--cx-text);
+        font-family: var(--cx-mono);
+        font-size: 12px;
+      }
+
+      .file-stat {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+        font-family: var(--cx-mono);
+        font-size: 11.5px;
+      }
+
+      /* Composer */
+
+      .composer-wrap {
+        padding: 8px 28px 14px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 26%);
+      }
+
+      .composer {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 10px 10px 8px;
+        border: 1px solid var(--cx-border);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+      }
+
+      .composer-input {
+        min-height: 42px;
+        padding: 6px 8px;
+        color: var(--cx-text-3);
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+
+      .composer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 4px;
+      }
+
+      .composer-left,
+      .composer-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 9px;
+        border: 1px solid var(--cx-border-soft);
+        border-radius: 8px;
+        background: #f7f7f4;
+        color: var(--cx-text-2);
+        font-size: 12px;
+      }
+
+      .pill.ask {
+        color: var(--cx-amber);
+      }
+
+      .send {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #1a1a1a;
+        color: #fff;
+      }
+
+      .composer-hint {
+        margin-top: 8px;
+        color: var(--cx-text-3);
+        font-size: 11px;
+        text-align: center;
+      }
+
+      /* ------------------------------------------------------------------ */
+      /* Caption                                                            */
+      /* ------------------------------------------------------------------ */
+
+      .caption {
+        position: absolute;
+        right: 122px;
+        bottom: 104px;
+        z-index: 6;
+        width: 470px;
+        text-align: right;
+      }
+
+      .caption .rule {
+        width: 46px;
+        height: 2px;
+        margin: 0 0 22px auto;
+        background: var(--cx-green);
+        box-shadow: 0 0 16px rgba(26, 127, 55, 0.8);
+      }
+
+      .caption h1 {
+        margin: 0;
+        color: #fbf7ef;
+        font-size: 66px;
+        font-weight: 650;
+        letter-spacing: -2px;
+        line-height: 1;
+      }
+
+      .caption p {
+        margin: 20px 0 0 auto;
+        color: rgba(255, 255, 255, 0.54);
+        font-size: 15.5px;
+        line-height: 1.85;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="poster">
+      <div class="key-light"></div>
+      <div class="beam"></div>
+      <div class="floor"></div>
+      <div class="spill"></div>
+      <div class="contact"></div>
+
+      <div class="stage">
+        <div class="win">
+          <div class="win-face">
+            <div class="app">
+              <!-- Title bar -->
+              <div class="titlebar">
+                <div class="tb-brand">
+                  <span class="tb-mark">
+                    <svg class="icon sm" viewBox="0 0 24 24">
+                      <path
+                        d="m12 3-1.9 5.8a2 2 0 0 1-1.287 1.288L3 12l5.8 1.9a2 2 0 0 1 1.288 1.287L12 21l1.9-5.8a2 2 0 0 1 1.287-1.288L21 12l-5.8-1.9a2 2 0 0 1-1.288-1.287Z"
+                      />
+                    </svg>
+                  </span>
+                  <span>Rp++</span>
+                </div>
+                <div class="tb-drag"></div>
+                <div class="tb-controls">
+                  <span class="tb-btn"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14" /></svg></span>
+                  <span class="tb-btn">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" /></svg>
+                  </span>
+                  <span class="tb-btn close">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </span>
+                </div>
+              </div>
+
+              <div class="body">
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                  <div class="brand">
+                    <span class="brand-mark">
+                      <svg class="icon" viewBox="0 0 24 24" style="width: 15px; height: 15px">
+                        <path
+                          d="m12 3-1.9 5.8a2 2 0 0 1-1.287 1.288L3 12l5.8 1.9a2 2 0 0 1 1.288 1.287L12 21l1.9-5.8a2 2 0 0 1 1.287-1.288L21 12l-5.8-1.9a2 2 0 0 1-1.288-1.287Z"
+                        />
+                      </svg>
+                    </span>
+                    <span class="brand-name">Rp++</span>
+                    <span class="brand-menu">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+                    </span>
+                  </div>
+
+                  <div class="side-actions">
+                    <div class="newtask">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+                      <span>新建任务</span>
+                      <span class="hint">⌘N</span>
+                    </div>
+                    <div class="search">
+                      <svg class="icon sm" viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                      </svg>
+                      <span>搜索任务</span>
+                    </div>
+                  </div>
+
+                  <div class="tasks">
+                    <div class="task active">
+                      <span class="dot"></span>
+                      <span class="task-text">
+                        <span class="task-title">把会话存储迁移到工作区</span>
+                        <span class="task-meta">2026/12/01</span>
+                      </span>
+                    </div>
+                    <div class="task">
+                      <span class="dot"></span>
+                      <span class="task-text">
+                        <span class="task-title">修复流式输出的工具顺序</span>
+                        <span class="task-meta">2026/11/30</span>
+                      </span>
+                    </div>
+                    <div class="task">
+                      <span class="dot"></span>
+                      <span class="task-text">
+                        <span class="task-title">@codebase 跳过二进制文件</span>
+                        <span class="task-meta">2026/11/30</span>
+                      </span>
+                    </div>
+                    <div class="task">
+                      <span class="dot"></span>
+                      <span class="task-text">
+                        <span class="task-title">补充 PDF 解析失败的提示</span>
+                        <span class="task-meta">2026/11/28</span>
+                      </span>
+                    </div>
+                    <div class="task">
+                      <span class="dot alive"></span>
+                      <span class="task-text">
+                        <span class="task-title">重构 diff 视图的展开逻辑</span>
+                        <span class="task-meta">2026/11/27</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="todo-panel">
+                    <div class="todo-head">
+                      <span>待办</span>
+                      <span>4</span>
+                    </div>
+                    <div class="todo done"><span class="todo-dot"></span>定位旧配置迁移入口</div>
+                    <div class="todo done"><span class="todo-dot"></span>拆分 session-store</div>
+                    <div class="todo"><span class="todo-dot"></span>补充迁移单元测试</div>
+                    <div class="todo"><span class="todo-dot"></span>更新 README 说明</div>
+                  </div>
+
+                  <div class="side-footer">
+                    <div class="settings-btn">
+                      <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px">
+                        <circle cx="12" cy="12" r="3.2" />
+                        <path
+                          d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7h.09A1.7 1.7 0 0 0 10 3.15V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.3 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"
+                        />
+                      </svg>
+                      <span>设置</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <!-- Main -->
+                <section class="main">
+                  <header class="topbar">
+                    <div>
+                      <div class="task-heading">把会话存储迁移到工作区</div>
+                      <div class="topbar-meta">
+                        <span class="repo">rp-plus-plus</span>
+                        <span class="sep">/</span>
+                        <span class="chip">
+                          <svg class="icon sm" viewBox="0 0 24 24">
+                            <circle cx="6" cy="6" r="2.4" /><circle cx="6" cy="18" r="2.4" />
+                            <circle cx="18" cy="8" r="2.4" />
+                            <path d="M6 8.4v7.2M18 10.4c0 3.2-3.6 3.6-3.6 5.2" />
+                          </svg>
+                          master
+                        </span>
+                      </div>
+                    </div>
+                    <div class="topbar-right">
+                      <span class="status">
+                        <svg class="icon sm" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
+                        已完成
+                      </span>
+                      <span class="btn-ghost">
+                        <svg class="icon" viewBox="0 0 24 24">
+                          <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" />
+                        </svg>
+                        导出会话
+                      </span>
+                      <span class="icon-btn">
+                        <svg class="icon" viewBox="0 0 24 24">
+                          <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+                          <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                          <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+                        </svg>
+                      </span>
+                    </div>
+                  </header>
+
+                  <div class="conversation">
+                    <div class="convo">
+                      <div class="msg-user">
+                        <div class="bubble">
+                          把会话存储从 settings.json 拆到工作区的 .rp/session
+                          目录，并保证旧的 rp-config.json 能自动迁移过来。
+                        </div>
+                      </div>
+
+                      <div>
+                        <div class="assistant-head">
+                          <span class="avatar">
+                            <svg class="icon" viewBox="0 0 24 24" style="width: 15px; height: 15px">
+                              <path
+                                d="m12 3-1.9 5.8a2 2 0 0 1-1.287 1.288L3 12l5.8 1.9a2 2 0 0 1 1.288 1.287L12 21l1.9-5.8a2 2 0 0 1 1.287-1.288L21 12l-5.8-1.9a2 2 0 0 1-1.288-1.287Z"
+                              />
+                            </svg>
+                          </span>
+                          <span class="assistant-name">Rp++</span>
+                          <span class="model-chip">claude-sonnet-5-5</span>
+                        </div>
+
+                        <div class="assistant-body">
+                          <div class="activity">
+                            <div class="activity-head">
+                              <svg class="icon sm" viewBox="0 0 24 24">
+                                <path d="m8 6-4 6 4 6M16 6l4 6-4 6" />
+                              </svg>
+                              工具调用
+                              <span class="activity-count">3 步</span>
+                            </div>
+                            <div class="steps">
+                              <div class="step">
+                                <svg class="icon sm" viewBox="0 0 24 24">
+                                  <path d="m5 12.5 4.5 4.5L19 7" />
+                                </svg>
+                                读取文件
+                                <span class="step-detail">src/main/session-store.ts</span>
+                              </div>
+                              <div class="step">
+                                <svg class="icon sm" viewBox="0 0 24 24">
+                                  <path d="m5 12.5 4.5 4.5L19 7" />
+                                </svg>
+                                编辑文件
+                                <span class="step-detail">+42 −18</span>
+                              </div>
+                              <div class="step">
+                                <svg class="icon sm" viewBox="0 0 24 24">
+                                  <path d="m5 12.5 4.5 4.5L19 7" />
+                                </svg>
+                                运行命令
+                                <span class="step-detail">npm run typecheck</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <p class="prose">
+                            会话读写已经挪到 <span class="inline-code">.rp/session</span>，旧配置会在首次启动时自动迁移。类型检查通过，迁移逻辑补了 3 个单元测试。
+                          </p>
+
+                          <div class="diff-card">
+                            <div class="diff-head">
+                              <span class="diff-title">
+                                <svg class="icon sm" viewBox="0 0 24 24">
+                                  <path d="M4 6h16M4 12h16M4 18h10" />
+                                </svg>
+                                2 个文件已更改
+                              </span>
+                              <span class="diff-stat">
+                                <span class="add">+64</span>
+                                <span class="del">−27</span>
+                              </span>
+                            </div>
+                            <div class="diff-file">
+                              <span class="file-status M">M</span>
+                              <span class="file-path">src/main/session-store.ts</span>
+                              <span class="file-stat">
+                                <span class="add">+42</span>
+                                <span class="del">−18</span>
+                              </span>
+                            </div>
+                            <div class="diff-file">
+                              <span class="file-status A">A</span>
+                              <span class="file-path">src/main/migrate.ts</span>
+                              <span class="file-stat">
+                                <span class="add">+22</span>
+                                <span class="del">−9</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="composer-wrap">
+                    <div class="composer">
+                      <div class="composer-input">让 Rp++ 修改代码、运行测试，或解释任何内容…</div>
+                      <div class="composer-bar">
+                        <div class="composer-left">
+                          <span class="icon-btn">
+                            <svg class="icon" viewBox="0 0 24 24" style="width: 17px; height: 17px">
+                              <path d="M12 5v14M5 12h14" />
+                            </svg>
+                          </span>
+                          <span class="pill">
+                            <svg class="icon sm" viewBox="0 0 24 24">
+                              <circle cx="6" cy="6" r="2.4" /><circle cx="6" cy="18" r="2.4" />
+                              <circle cx="18" cy="8" r="2.4" />
+                              <path d="M6 8.4v7.2M18 10.4c0 3.2-3.6 3.6-3.6 5.2" />
+                            </svg>
+                            master
+                          </span>
+                          <span class="pill ask">
+                            <svg class="icon sm" viewBox="0 0 24 24">
+                              <circle cx="12" cy="12" r="9" />
+                              <path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.4" />
+                              <circle cx="12" cy="17" r="0.9" fill="currentColor" />
+                            </svg>
+                            询问
+                          </span>
+                          <span class="pill">claude-sonnet-5-5</span>
+                        </div>
+                        <div class="composer-right">
+                          <span class="icon-btn">
+                            <svg class="icon" viewBox="0 0 24 24">
+                              <path
+                                d="M20 11.5 11.4 20a5 5 0 0 1-7-7l8.3-8.3a3.4 3.4 0 0 1 4.8 4.8l-8.3 8.3a1.8 1.8 0 0 1-2.5-2.5l7.6-7.6"
+                              />
+                            </svg>
+                          </span>
+                          <span class="send">
+                            <svg class="icon" viewBox="0 0 24 24" style="width: 16px; height: 16px">
+                              <path d="M12 19V5m0 0-6 6m6-6 6 6" />
+                            </svg>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="composer-hint">Rp 可能会出错，合并前请检查生成的代码。</div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vignette"></div>
+      <div class="grain"></div>
+
+      <div class="caption">
+        <div class="rule"></div>
+        <h1>Rp++</h1>
+        <p>在本地工作区里对话，让多模型读写文件、运行命令、整理待办。</p>
+      </div>
+    </div>
+  </body>
+</html>

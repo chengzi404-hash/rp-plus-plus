@@ -4,7 +4,12 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { promisify } from 'node:util'
 import type { CodebaseResult, FileReference, GitBranches, GitSwitchResult } from '../shared/types'
-import { DOCUMENT_EXTENSIONS, MAX_DOCUMENT_BYTES, extractDocumentText } from './documents'
+import {
+  DOCUMENT_EXTENSIONS,
+  IMAGE_MIME_TYPES,
+  MAX_DOCUMENT_BYTES,
+  extractDocumentText
+} from './documents'
 
 const execFileAsync = promisify(execFile)
 
@@ -156,6 +161,15 @@ export async function readReferences(workspace: string, paths: string[]): Promis
     try {
       const stat = statSync(target)
       if (!stat.isFile()) continue
+
+      if (IMAGE_MIME_TYPES[extname(key).toLowerCase()]) {
+        refs.push({
+          path: key,
+          content: '[Image file. Use the readImage tool to view it.]',
+          truncated: false
+        })
+        continue
+      }
 
       if (DOCUMENT_EXTENSIONS.has(extname(key).toLowerCase())) {
         if (stat.size > MAX_DOCUMENT_BYTES) {

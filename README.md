@@ -22,7 +22,7 @@
 - **受限供应商**：仅允许使用白名单内置 Provider（OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot），并可通过环境变量或 `settings.json` 配置一个自定义 Provider 作为兜底；Provider 定义在界面中只读，不可随意新增或修改。
 - **模型上下文**：每个模型都带有 `maxCtx`（上下文窗口），自动压缩阈值会按当前模型的 `maxCtx` 收窄。
 - **流式输出**：供应商以 SSE 流式返回，实时增量显示正文；推理模型的「深度思考」内容与工具调用一样按时间顺序穿插在正文之间，并以动画提示「正在思考」与「正在调用工具」。
-- **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`，单次任务最多 12 轮工具循环。
+- **Agent 工具**：`read`、`readImage`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`，单次任务最多 12 轮工具循环。`readImage` 可读取 png/jpg/jpeg/webp/gif 参考图，并以多模态图片提供给模型查看。
 - **权限控制**：`只读`、`询问`、`自动`、`绕过` 四档权限。危险操作在 `询问` 模式下通过输入框上方的审批条确认，而非系统弹窗。
 - **工作区与会话**：选择本地目录作为工作区；会话按工作区隔离保存，可新建、切换、删除，并支持 JSON 导入/导出。
 - **文件引用**：输入 `@` 可搜索工作区文件，或通过引用按钮选择文件；发送时自动附带文件内容。

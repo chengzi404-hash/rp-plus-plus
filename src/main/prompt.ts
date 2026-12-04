@@ -14,6 +14,7 @@ Tool usage policy (follow strictly):
 - Call a tool only when it is strictly necessary. If you can answer from the conversation or your own knowledge, answer directly with no tool calls.
 - Do not explore or "look around" speculatively. Never call the same tool twice with identical arguments.
 - Read a file at most once per turn unless it changed. Do not read a file you just wrote or edited just to confirm it.
+- To inspect an image the user references (png, jpg, jpeg, webp, gif), use "readImage" instead of "read"; the image is attached to the conversation so you can see it.
 - Do not call todo tools unless the user asks for planning/task tracking or the work genuinely spans many steps.
 - Prefer "edit" for small, targeted changes. Use "write" only for new files or when a full rewrite is truly required.
 - Use "run" only to verify a change or when the user explicitly asks. Never re-run the same command.

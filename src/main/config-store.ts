@@ -133,6 +133,9 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
 
   const settings = { ...DEFAULT_CONFIG.settings, ...(loaded.settings ?? {}) }
   delete (settings as Record<string, unknown>).autoCompactThreshold
+  if (Array.isArray(settings.enabledTools) && !settings.enabledTools.includes('readImage')) {
+    settings.enabledTools = [...settings.enabledTools, 'readImage']
+  }
   if (!Number.isFinite(settings.autoCompactPercent)) {
     settings.autoCompactPercent = DEFAULT_CONFIG.settings.autoCompactPercent
   } else {

@@ -1,5 +1,12 @@
 import { TOOL_DEFINITIONS } from '../shared/config'
-import type { AgentEvent, AppConfig, ChatMessage, ToolCall, ToolDefinition } from '../shared/types'
+import type {
+  AgentEvent,
+  AppConfig,
+  ChatMessage,
+  ImageAttachment,
+  ToolCall,
+  ToolDefinition
+} from '../shared/types'
 import { getConfig } from './config-store'
 import { complete } from './providers'
 import { buildSystemPrompt } from './prompt'
@@ -112,13 +119,14 @@ export async function runAgent(
       if (result.toolCalls.length > 0) {
         emit({ type: 'tool_call', calls: result.toolCalls })
         history.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls })
+        const images: ImageAttachment[] = []
         for (const call of result.toolCalls) {
           emit({ type: 'tool_start', call })
           const verdict = await gate(call, config, emit, controller.signal)
           const outcome =
             verdict === true
               ? await executeTool(call)
-              : { ok: false, output: verdict, diff: undefined }
+              : { ok: false, output: verdict, diff: undefined, image: undefined }
           emit({
             type: 'tool_end',
             call,
@@ -131,6 +139,14 @@ export async function runAgent(
             toolCallId: call.id,
             name: call.name,
             content: outcome.output
+          })
+          if (outcome.image) images.push(outcome.image)
+        }
+        if (images.length > 0) {
+          history.push({
+            role: 'user',
+            content: `Attached ${images.length} reference image${images.length > 1 ? 's' : ''} read from the workspace.`,
+            images
           })
         }
         continue

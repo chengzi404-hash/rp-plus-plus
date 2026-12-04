@@ -41,6 +41,17 @@ function buildInput(messages: CompleteArgs['messages']): WireItem[] {
           arguments: JSON.stringify(call.arguments)
         })
       }
+    } else if (message.role === 'user' && message.images && message.images.length > 0) {
+      input.push({
+        role: 'user',
+        content: [
+          { type: 'input_text', text: message.content },
+          ...message.images.map((image) => ({
+            type: 'input_image',
+            image_url: `data:${image.mediaType};base64,${image.data}`
+          }))
+        ]
+      })
     } else {
       input.push({ role: message.role, content: message.content })
     }

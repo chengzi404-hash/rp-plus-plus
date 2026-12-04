@@ -6,6 +6,7 @@ export type Locale = 'zh' | 'en'
 
 export const TOOL_NAMES = [
   'read',
+  'readImage',
   'write',
   'edit',
   'run',
@@ -176,9 +177,16 @@ export interface ToolCall {
 
 export type ChatRole = 'system' | 'user' | 'assistant' | 'tool'
 
+export interface ImageAttachment {
+  mediaType: string
+  data: string
+  path?: string
+}
+
 export interface ChatMessage {
   role: ChatRole
   content: string
+  images?: ImageAttachment[]
   toolCalls?: ToolCall[]
   toolCallId?: string
   name?: string

@@ -35,7 +35,15 @@ function buildMessages(
   for (const message of messages) {
     if (message.role === 'system') continue
     if (message.role === 'user') {
-      push('user', [{ type: 'text', text: message.content }])
+      const blocks: WireBlock[] = []
+      if (message.content) blocks.push({ type: 'text', text: message.content })
+      for (const image of message.images ?? []) {
+        blocks.push({
+          type: 'image',
+          source: { type: 'base64', media_type: image.mediaType, data: image.data }
+        })
+      }
+      push('user', blocks)
     } else if (message.role === 'assistant') {
       const blocks: WireBlock[] = []
       if (message.content) blocks.push({ type: 'text', text: message.content })

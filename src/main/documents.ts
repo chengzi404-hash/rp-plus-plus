@@ -6,6 +6,14 @@ import { extractText } from 'unpdf'
 import WordExtractor from 'word-extractor'
 import * as XLSX from 'xlsx'
 
+export const IMAGE_MIME_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif'
+}
+
 export const DOCUMENT_EXTENSIONS = new Set([
   '.pdf',
   '.doc',

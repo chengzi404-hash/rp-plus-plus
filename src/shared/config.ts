@@ -175,6 +175,20 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     }
   },
   {
+    name: 'readImage',
+    dangerous: false,
+    description:
+      'Load an image file (png, jpg, jpeg, webp, gif) from the workspace and attach it to the conversation so you can see it.',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Image path, absolute or relative to cwd.' }
+      },
+      required: ['path'],
+      additionalProperties: false
+    }
+  },
+  {
     name: 'write',
     dangerous: true,
     description: 'Create or overwrite a file with the given content.',

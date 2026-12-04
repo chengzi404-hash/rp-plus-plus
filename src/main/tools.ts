@@ -1,19 +1,22 @@
 import { exec } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { dirname, extname, isAbsolute, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import type { FileDiff, ToolCall, Todo, TodoStatus } from '../shared/types'
+import type { FileDiff, ImageAttachment, ToolCall, Todo, TodoStatus } from '../shared/types'
 import { getConfig, updateConfig } from './config-store'
 import { computeFileDiff } from './diff'
+import { IMAGE_MIME_TYPES } from './documents'
 
 const execAsync = promisify(exec)
 const MAX_OUTPUT = 20000
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 interface ToolResult {
   ok: boolean
   output: string
   diff?: FileDiff
+  image?: ImageAttachment
 }
 
 function str(args: Record<string, unknown>, key: string): string | undefined {
@@ -64,7 +67,11 @@ function fail(message: string): ToolResult {
 async function readTool(args: Record<string, unknown>): Promise<ToolResult> {
   const path = str(args, 'path')
   if (!path) return fail('Missing required argument: path')
-  const raw = await readFile(resolvePath(path), 'utf8')
+  const target = resolvePath(path)
+  if (IMAGE_MIME_TYPES[extname(target).toLowerCase()]) {
+    return fail(`"${path}" is an image. Use the readImage tool to view it.`)
+  }
+  const raw = await readFile(target, 'utf8')
   const offset = Math.max(1, num(args, 'offset') ?? 1)
   const limit = num(args, 'limit')
   let text = raw
@@ -74,6 +81,25 @@ async function readTool(args: Record<string, unknown>): Promise<ToolResult> {
     text = lines.slice(offset - 1, end).join('\n')
   }
   return { ok: true, output: clamp(text) }
+}
+
+async function readImageTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const path = str(args, 'path')
+  if (!path) return fail('Missing required argument: path')
+  const target = resolvePath(path)
+  const mediaType = IMAGE_MIME_TYPES[extname(target).toLowerCase()]
+  if (!mediaType) {
+    return fail(`Unsupported image type: ${path}. Supported: png, jpg, jpeg, webp, gif.`)
+  }
+  const buffer = await readFile(target)
+  if (buffer.length > MAX_IMAGE_BYTES) {
+    return fail(`Image is too large (${buffer.length} bytes). Limit is ${MAX_IMAGE_BYTES} bytes.`)
+  }
+  return {
+    ok: true,
+    output: `Loaded image ${path} (${mediaType}, ${buffer.length} bytes).`,
+    image: { mediaType, data: buffer.toString('base64'), path }
+  }
 }
 
 async function writeTool(args: Record<string, unknown>): Promise<ToolResult> {
@@ -191,6 +217,8 @@ export async function executeTool(call: ToolCall): Promise<ToolResult> {
     switch (call.name) {
       case 'read':
         return await readTool(call.arguments)
+      case 'readImage':
+        return await readImageTool(call.arguments)
       case 'write':
         return await writeTool(call.arguments)
       case 'edit':

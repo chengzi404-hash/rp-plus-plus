@@ -46,6 +46,18 @@ function buildMessages(messages: CompleteArgs['messages']): WireMessage[] {
         }))
       }
     }
+    if (message.images && message.images.length > 0) {
+      return {
+        role: message.role,
+        content: [
+          { type: 'text', text: message.content },
+          ...message.images.map((image) => ({
+            type: 'image_url',
+            image_url: { url: `data:${image.mediaType};base64,${image.data}` }
+          }))
+        ]
+      }
+    }
     return { role: message.role, content: message.content }
   })
 }

@@ -27,6 +27,10 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
       const path = valueOf('path')
       return path ? fill('toolLine.read', path) : t('tool.read')
     }
+    case 'readImage': {
+      const path = valueOf('path')
+      return path ? fill('toolLine.readImage', path) : t('tool.readImage')
+    }
     case 'write': {
       const path = valueOf('path')
       return path ? fill('toolLine.write', path) : t('tool.write')
