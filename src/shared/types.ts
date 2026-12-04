@@ -6,17 +6,31 @@ export type Locale = 'zh' | 'en'
 
 export const TOOL_NAMES = [
   'read',
-  'readImage',
   'write',
   'edit',
   'run',
   'todoCreate',
   'todoList',
   'todoEdit',
-  'webFetch'
+  'webFetch',
+  'skill'
 ] as const
 
 export type ToolName = (typeof TOOL_NAMES)[number]
+
+export interface SkillInfo {
+  id: string
+  name: string
+  description: string
+  path: string
+  baseDir: string
+}
+
+export interface Skill extends SkillInfo {
+  body: string
+  hidden: boolean
+  files: string[]
+}
 
 export interface ProviderModel {
   name: string

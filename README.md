@@ -27,7 +27,8 @@
 - **受限供应商**：仅允许使用白名单内置 Provider（OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot），并可通过环境变量或 `settings.json` 配置一个自定义 Provider 作为兜底；Provider 定义在界面中只读，不可随意新增或修改。
 - **模型上下文**：每个模型都带有 `maxCtx`（上下文窗口），自动压缩阈值会按当前模型的 `maxCtx` 收窄。
 - **流式输出**：供应商以 SSE 流式返回，实时增量显示正文；推理模型的「深度思考」内容与工具调用一样按时间顺序穿插在正文之间，并以动画提示「正在思考」与「正在调用工具」。
-- **Agent 工具**：`read`、`readImage`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`，单次任务最多 12 轮工具循环。`readImage` 可读取 png/jpg/jpeg/webp/gif 参考图，并以多模态图片提供给模型查看。
+- **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`、`skill`，单次任务最多 12 轮工具循环。`read` 读取 png/jpg/jpeg/webp/gif 时会直接把图片作为多模态内容加入上下文，无需单独工具。
+- **技能（Skills）**：兼容 OpenCode 技能格式，自动从工作区与用户主目录下的 `.opencode/skills`、`.claude/skills`、`.agents/skills` 发现技能。系统提示只保留每个技能的 ID、名称与触发描述，Agent 在任务匹配时通过 `skill` 工具动态加载完整指令。
 - **权限控制**：`只读`、`询问`、`自动`、`绕过` 四档权限。危险操作在 `询问` 模式下通过输入框上方的审批条确认，而非系统弹窗。
 - **工作区与会话**：选择本地目录作为工作区；会话按工作区隔离保存，可新建、切换、删除，并支持 JSON 导入/导出。
 - **文件引用**：输入 `@` 可搜索工作区文件，或通过引用按钮选择文件；发送时自动附带文件内容。
@@ -56,7 +57,8 @@ src/
 │   ├── ipc.ts                # IPC：配置、会话、对话、工作区、Git、窗口控制
 │   ├── agent.ts              # Agent 对话循环与工具审批门控
 │   ├── tools.ts              # 工具实现
-│   ├── prompt.ts             # 系统提示词
+│   ├── prompt.ts             # 系统提示词（含技能触发描述）
+│   ├── skills.ts             # OpenCode 兼容技能发现与加载
 │   ├── workspace.ts          # 工作区文件、引用读取、Git 分支、@codebase 检索
 │   ├── documents.ts          # PDF / Word / PPTX / Excel 文本提取
 │   ├── diff.ts               # 行级 diff
@@ -121,6 +123,28 @@ npm run prod         # Windows 生产构建
 - 每次发送前，自动按当前模型对应的 tokenizer 统计 Token（OpenAI / Responses 使用 `o200k_base`，Anthropic 使用 `cl100k_base` 近似），并计入固定开销。
 - 当 Token 数达到「当前模型 `maxCtx` × 百分比」且会话至少有一轮对话时，会先调用当前模型生成摘要，用摘要替换历史，再发送新消息。
 - 手动 `/compact` 始终可用。
+
+## 技能（Skills）
+
+技能兼容 [OpenCode 技能格式](https://opencode.ai/docs/skills/)，放在以下任一目录即可自动发现（后者覆盖前者）：
+
+- 全局：`~/.claude/skills`、`~/.agents/skills`、`~/.config/opencode/skills`
+- 项目：`<workspace>/.claude/skills`、`<workspace>/.agents/skills`、`<workspace>/.opencode/skills`
+
+每个技能可以是根级 `skills/review.md`，或目录形式 `skills/git-release/SKILL.md`；技能 ID 由路径决定（目录名或文件名）。frontmatter 支持：
+
+```markdown
+---
+name: Git Release
+description: 准备发布说明、版本号与 GitHub Release
+---
+
+## 工作流
+1. 阅读 `references/release-policy.md`。
+2. ……
+```
+
+系统提示只包含每个技能的 ID、`name` 与 `description`，模型在任务匹配时调用 `skill` 工具（参数 `id`）动态加载正文；加载后会附带技能目录与最多 10 个支持文件路径。设置 `metadata.opencode/autoinvoke: false` 或 `disable-model-invocation: true` 可让技能不出现在系统提示中（仍可按 ID 显式加载）。
 
 ## 引用与文档解析
 

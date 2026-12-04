@@ -12,7 +12,8 @@ import type {
   OpenTarget,
   Session,
   SessionExportResult,
-  SessionList
+  SessionList,
+  SkillInfo
 } from '../shared/types'
 
 const api = {
@@ -27,6 +28,7 @@ const api = {
   openWorkspace: (target: OpenTarget): Promise<boolean> =>
     ipcRenderer.invoke('workspace:open', target),
   listWorkspaceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:files'),
+  listSkills: (): Promise<SkillInfo[]> => ipcRenderer.invoke('skills:list'),
   pickReferenceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:pickFiles'),
   readReferences: (paths: string[]): Promise<FileReference[]> =>
     ipcRenderer.invoke('workspace:readReferences', paths),

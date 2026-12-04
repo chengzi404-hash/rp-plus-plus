@@ -232,8 +232,8 @@ type AgentEvent =
 
 | 工具 | 危险 | 参数 | 行为 |
 | --- | --- | --- | --- |
-| `read` | 否 | `path`（必填）、`offset`（1 起）、`limit` | 读取文本文件，可按行切片；输出截断至 20,000 字符；遇到图片会提示改用 `readImage` |
-| `readImage` | 否 | `path`（必填） | 读取 png/jpg/jpeg/webp/gif（≤10MB），以多模态图片附加到会话供模型查看 |
+| `read` | 否 | `path`（必填）、`offset`（1 起）、`limit` | 读取文件；文本按行切片并截断至 20,000 字符；png/jpg/jpeg/webp/gif（≤10MB）以多模态图片附加到会话供模型查看 |
+| `skill` | 否 | `id`（必填） | 按 OpenCode 技能 ID 加载 `SKILL.md` 正文（不含 frontmatter），并附带技能目录与最多 10 个支持文件路径 |
 | `write` | 是 | `path`、`content`（必填） | 递归创建目录并覆盖写入；有变更时返回 `FileDiff` |
 | `edit` | 是 | `path`、`oldText`、`newText`（必填）、`replaceAll` | 精确替换子串；`oldText` 不存在则失败；返回 `FileDiff` |
 | `run` | 是 | `command`（必填）、`cwd`、`timeoutMs`（默认 60000） | 在工作区执行 shell 命令，合并 stdout/stderr；输出截断至 20,000 字符 |
@@ -295,7 +295,7 @@ complete(args: CompleteArgs): Promise<ProviderResult>
 
 三者默认以 `stream: true` 发起请求并解析 SSE：正文、思考内容与工具调用参数分别通过 `onDelta({ content })`、`onDelta({ reasoning })`、`onDelta({ toolCall: true })` 增量回调；最终仍返回完整的 `ProviderResult` 供 Agent 写入历史。若服务端未返回 `text/event-stream`，则回退为一次性的 JSON 解析。
 
-带 `images` 的用户消息会按协议序列化为图片内容：OpenAI Chat 使用 `image_url`（data URL），Anthropic 使用 base64 `image` 块，Responses 使用 `input_image`。`readImage` 工具读取图片后，Agent 会在工具结果之后追加一条带图片的用户消息再继续下一轮。
+带 `images` 的用户消息会按协议序列化为图片内容：OpenAI Chat 使用 `image_url`（data URL），Anthropic 使用 base64 `image` 块，Responses 使用 `input_image`。`read` 工具读取图片后，Agent 会在工具结果之后追加一条带图片的用户消息再继续下一轮。
 
 ```ts
 interface StreamDelta {

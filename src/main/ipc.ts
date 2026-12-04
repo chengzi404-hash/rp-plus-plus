@@ -15,6 +15,7 @@ import { abortAgent, resolveApproval, runAgent } from './agent'
 import { getConfig, updateConfig } from './config-store'
 import { complete } from './providers'
 import { clearSessions, readSessions } from './session-store'
+import { listSkills, toInfo } from './skills'
 import {
   listBranches,
   listWorkspaceFiles,
@@ -139,6 +140,8 @@ export function registerIpc(): void {
   })
 
   ipcMain.handle('workspace:files', () => listWorkspaceFiles(getConfig().workspace))
+
+  ipcMain.handle('skills:list', () => listSkills(getConfig().workspace).map(toInfo))
 
   ipcMain.handle('workspace:pickFiles', async (event): Promise<string[]> => {
     const workspace = getConfig().workspace || process.cwd()

@@ -7,6 +7,7 @@ import type { FileDiff, ImageAttachment, ToolCall, Todo, TodoStatus } from '../s
 import { getConfig, updateConfig } from './config-store'
 import { computeFileDiff } from './diff'
 import { IMAGE_MIME_TYPES } from './documents'
+import { getSkill } from './skills'
 
 const execAsync = promisify(exec)
 const MAX_OUTPUT = 20000
@@ -68,8 +69,17 @@ async function readTool(args: Record<string, unknown>): Promise<ToolResult> {
   const path = str(args, 'path')
   if (!path) return fail('Missing required argument: path')
   const target = resolvePath(path)
-  if (IMAGE_MIME_TYPES[extname(target).toLowerCase()]) {
-    return fail(`"${path}" is an image. Use the readImage tool to view it.`)
+  const mediaType = IMAGE_MIME_TYPES[extname(target).toLowerCase()]
+  if (mediaType) {
+    const buffer = await readFile(target)
+    if (buffer.length > MAX_IMAGE_BYTES) {
+      return fail(`Image is too large (${buffer.length} bytes). Limit is ${MAX_IMAGE_BYTES} bytes.`)
+    }
+    return {
+      ok: true,
+      output: `Loaded image ${path} (${mediaType}, ${buffer.length} bytes).`,
+      image: { mediaType, data: buffer.toString('base64'), path }
+    }
   }
   const raw = await readFile(target, 'utf8')
   const offset = Math.max(1, num(args, 'offset') ?? 1)
@@ -81,25 +91,6 @@ async function readTool(args: Record<string, unknown>): Promise<ToolResult> {
     text = lines.slice(offset - 1, end).join('\n')
   }
   return { ok: true, output: clamp(text) }
-}
-
-async function readImageTool(args: Record<string, unknown>): Promise<ToolResult> {
-  const path = str(args, 'path')
-  if (!path) return fail('Missing required argument: path')
-  const target = resolvePath(path)
-  const mediaType = IMAGE_MIME_TYPES[extname(target).toLowerCase()]
-  if (!mediaType) {
-    return fail(`Unsupported image type: ${path}. Supported: png, jpg, jpeg, webp, gif.`)
-  }
-  const buffer = await readFile(target)
-  if (buffer.length > MAX_IMAGE_BYTES) {
-    return fail(`Image is too large (${buffer.length} bytes). Limit is ${MAX_IMAGE_BYTES} bytes.`)
-  }
-  return {
-    ok: true,
-    output: `Loaded image ${path} (${mediaType}, ${buffer.length} bytes).`,
-    image: { mediaType, data: buffer.toString('base64'), path }
-  }
 }
 
 async function writeTool(args: Record<string, unknown>): Promise<ToolResult> {
@@ -212,13 +203,23 @@ async function webFetchTool(args: Record<string, unknown>): Promise<ToolResult> 
   return { ok: response.ok, output: clamp(text) }
 }
 
+async function skillTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const id = str(args, 'id') ?? str(args, 'name')
+  if (!id) return fail('Missing required argument: id')
+  const skill = getSkill(getConfig().workspace, id)
+  if (!skill) return fail(`Skill not found: ${id}`)
+  const parts = [skill.body, `\n\nBase directory: ${skill.baseDir}`]
+  if (skill.files.length > 0) {
+    parts.push(`Supporting files:\n${skill.files.map((file) => `- ${file}`).join('\n')}`)
+  }
+  return { ok: true, output: clamp(parts.join('')) }
+}
+
 export async function executeTool(call: ToolCall): Promise<ToolResult> {
   try {
     switch (call.name) {
       case 'read':
         return await readTool(call.arguments)
-      case 'readImage':
-        return await readImageTool(call.arguments)
       case 'write':
         return await writeTool(call.arguments)
       case 'edit':
@@ -233,6 +234,8 @@ export async function executeTool(call: ToolCall): Promise<ToolResult> {
         return await todoEditTool(call.arguments)
       case 'webFetch':
         return await webFetchTool(call.arguments)
+      case 'skill':
+        return await skillTool(call.arguments)
       default:
         return fail(`Unknown tool: ${call.name}`)
     }

@@ -10,6 +10,7 @@ import type {
 import { getConfig } from './config-store'
 import { complete } from './providers'
 import { buildSystemPrompt } from './prompt'
+import { advertiseSkills, listSkills } from './skills'
 import { executeTool } from './tools'
 
 const MAX_TURNS = 12
@@ -91,11 +92,13 @@ export async function runAgent(
     return
   }
 
+  const skills = listSkills(config.workspace)
+  const advertised = advertiseSkills(skills)
   const tools: ToolDefinition[] = TOOL_DEFINITIONS.filter((tool) =>
     config.settings.enabledTools.includes(tool.name)
-  )
+  ).filter((tool) => tool.name !== 'skill' || skills.length > 0)
   const history: ChatMessage[] = [
-    { role: 'system', content: buildSystemPrompt(config) },
+    { role: 'system', content: buildSystemPrompt(config, advertised) },
     ...incoming.filter((message) => message.role !== 'system')
   ]
   const controller = new AbortController()

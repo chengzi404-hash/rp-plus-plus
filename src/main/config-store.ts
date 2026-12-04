@@ -9,7 +9,15 @@ import {
   isProviderAllowed,
   normalizeProviderModels
 } from '../shared/config'
-import type { AppConfig, CustomApiConfig, Provider, ProviderKind, Session } from '../shared/types'
+import { TOOL_NAMES } from '../shared/types'
+import type {
+  AppConfig,
+  CustomApiConfig,
+  Provider,
+  ProviderKind,
+  Session,
+  ToolName
+} from '../shared/types'
 import { readSessions, writeSessions } from './session-store'
 
 type RawCustomApi = Partial<CustomApiConfig>
@@ -133,8 +141,14 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
 
   const settings = { ...DEFAULT_CONFIG.settings, ...(loaded.settings ?? {}) }
   delete (settings as Record<string, unknown>).autoCompactThreshold
-  if (Array.isArray(settings.enabledTools) && !settings.enabledTools.includes('readImage')) {
-    settings.enabledTools = [...settings.enabledTools, 'readImage']
+  if (Array.isArray(settings.enabledTools)) {
+    const valid = settings.enabledTools.filter((name): name is ToolName =>
+      (TOOL_NAMES as readonly string[]).includes(name)
+    )
+    if (!valid.includes('skill')) valid.push('skill')
+    settings.enabledTools = valid
+  } else {
+    settings.enabledTools = [...DEFAULT_CONFIG.settings.enabledTools]
   }
   if (!Number.isFinite(settings.autoCompactPercent)) {
     settings.autoCompactPercent = DEFAULT_CONFIG.settings.autoCompactPercent

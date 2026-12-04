@@ -11,7 +11,8 @@ import type {
   OpenTarget,
   Session,
   SessionExportResult,
-  SessionList
+  SessionList,
+  SkillInfo
 } from '../../shared/types'
 
 type Bridge = Window['api']
@@ -43,6 +44,7 @@ export const api = {
     bridge ? bridge.openWorkspace(target) : Promise.resolve(false),
   listWorkspaceFiles: (): Promise<string[]> =>
     bridge ? bridge.listWorkspaceFiles() : Promise.resolve([]),
+  listSkills: (): Promise<SkillInfo[]> => (bridge ? bridge.listSkills() : Promise.resolve([])),
   pickReferenceFiles: (): Promise<string[]> =>
     bridge ? bridge.pickReferenceFiles() : Promise.resolve([]),
   readReferences: (paths: string[]): Promise<FileReference[]> =>

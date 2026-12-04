@@ -11,7 +11,8 @@ import type {
   OpenTarget,
   Session,
   SessionExportResult,
-  SessionList
+  SessionList,
+  SkillInfo
 } from '../shared/types'
 
 export interface RpApi {
@@ -23,6 +24,7 @@ export interface RpApi {
   importSession(): Promise<Session | null>
   openWorkspace(target: OpenTarget): Promise<boolean>
   listWorkspaceFiles(): Promise<string[]>
+  listSkills(): Promise<SkillInfo[]>
   pickReferenceFiles(): Promise<string[]>
   readReferences(paths: string[]): Promise<FileReference[]>
   searchCodebase(query: string): Promise<CodebaseResult>

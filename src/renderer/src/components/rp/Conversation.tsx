@@ -27,10 +27,6 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
       const path = valueOf('path')
       return path ? fill('toolLine.read', path) : t('tool.read')
     }
-    case 'readImage': {
-      const path = valueOf('path')
-      return path ? fill('toolLine.readImage', path) : t('tool.readImage')
-    }
     case 'write': {
       const path = valueOf('path')
       return path ? fill('toolLine.write', path) : t('tool.write')
@@ -56,6 +52,10 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
     case 'webFetch': {
       const url = valueOf('url')
       return url ? fill('toolLine.webFetch', url) : t('tool.webFetch')
+    }
+    case 'skill': {
+      const id = valueOf('id')
+      return id ? fill('toolLine.skill', id) : t('tool.skill')
     }
     default:
       return tool.name

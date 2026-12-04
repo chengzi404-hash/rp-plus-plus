@@ -508,3 +508,52 @@
   width: 150px;
   text-align: right;
 }
+
+.cx-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cx-skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--cx-border-soft);
+  border-radius: 10px;
+  background: var(--cx-panel);
+}
+
+.cx-skill-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cx-skill-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cx-text);
+}
+
+.cx-skill-id {
+  padding: 1px 7px;
+  border: 1px solid var(--cx-border);
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--cx-text-2);
+}
+
+.cx-skill-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cx-text-2);
+}
+
+.cx-skill-path {
+  font-size: 11px;
+  color: var(--cx-text-3);
+  overflow-wrap: anywhere;
+}

@@ -1,20 +1,27 @@
-import type { AppConfig } from '../shared/types'
+import type { AppConfig, SkillInfo } from '../shared/types'
 
-export function buildSystemPrompt(config: AppConfig): string {
+export function buildSystemPrompt(config: AppConfig, skills: SkillInfo[] = []): string {
   const workspace = config.workspace || process.cwd()
   const tools = config.settings.enabledTools.join(', ')
+  const skillsSection =
+    skills.length > 0
+      ? `\nSkills (call the "skill" tool with the skill id to load its full instructions before using it):\n${skills
+          .map((skill) => `- ${skill.id} — ${skill.name}: ${skill.description}`)
+          .join('\n')}\n`
+      : ''
 
   return `You are Rp++, an AI coding agent embedded in a desktop app. You help the user read, modify and run code inside their workspace.
 
 Workspace: ${workspace}
 Permission level: ${config.settings.permission}
 Available tools: ${tools}
-
+${skillsSection}
 Tool usage policy (follow strictly):
 - Call a tool only when it is strictly necessary. If you can answer from the conversation or your own knowledge, answer directly with no tool calls.
 - Do not explore or "look around" speculatively. Never call the same tool twice with identical arguments.
 - Read a file at most once per turn unless it changed. Do not read a file you just wrote or edited just to confirm it.
-- To inspect an image the user references (png, jpg, jpeg, webp, gif), use "readImage" instead of "read"; the image is attached to the conversation so you can see it.
+- To inspect an image (png, jpg, jpeg, webp, gif), use "read"; the image is attached to the conversation so you can see it.
+- If a task matches one of the listed skills, call the "skill" tool with its id first and follow the returned instructions.
 - Do not call todo tools unless the user asks for planning/task tracking or the work genuinely spans many steps.
 - Prefer "edit" for small, targeted changes. Use "write" only for new files or when a full rewrite is truly required.
 - Use "run" only to verify a change or when the user explicitly asks. Never re-run the same command.

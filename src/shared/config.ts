@@ -162,27 +162,14 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'read',
     dangerous: false,
-    description: 'Read a text file from the workspace and return its contents.',
+    description:
+      'Read a file from the workspace. Text files return their contents; image files (png, jpg, jpeg, webp, gif) are attached to the conversation so you can see them.',
     parameters: {
       type: 'object',
       properties: {
         path: { type: 'string', description: 'File path, absolute or relative to cwd.' },
         offset: { type: 'integer', description: '1-based line to start from.' },
         limit: { type: 'integer', description: 'Maximum number of lines to read.' }
-      },
-      required: ['path'],
-      additionalProperties: false
-    }
-  },
-  {
-    name: 'readImage',
-    dangerous: false,
-    description:
-      'Load an image file (png, jpg, jpeg, webp, gif) from the workspace and attach it to the conversation so you can see it.',
-    parameters: {
-      type: 'object',
-      properties: {
-        path: { type: 'string', description: 'Image path, absolute or relative to cwd.' }
       },
       required: ['path'],
       additionalProperties: false
@@ -273,6 +260,20 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       type: 'object',
       properties: { url: { type: 'string' } },
       required: ['url'],
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'skill',
+    dangerous: false,
+    description:
+      'Load a skill by id to read its full instructions. Call this when the task matches one of the available skills.',
+    parameters: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Exact skill id from the available skills list.' }
+      },
+      required: ['id'],
       additionalProperties: false
     }
   }

@@ -165,7 +165,7 @@ export async function readReferences(workspace: string, paths: string[]): Promis
       if (IMAGE_MIME_TYPES[extname(key).toLowerCase()]) {
         refs.push({
           path: key,
-          content: '[Image file. Use the readImage tool to view it.]',
+          content: '[Image file. Use the read tool to view it.]',
           truncated: false
         })
         continue

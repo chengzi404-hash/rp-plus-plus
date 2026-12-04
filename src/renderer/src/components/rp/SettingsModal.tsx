@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CUSTOM_PROVIDER_ID,
   formatMaxCtx,
@@ -12,8 +12,10 @@ import {
   type PermissionLevel,
   type Provider,
   type Settings,
+  type SkillInfo,
   type ToolName
 } from '../../../../shared/types'
+import { api } from '../../api'
 import { useI18n } from '../../i18n'
 import Combobox from './Combobox'
 
@@ -53,6 +55,20 @@ function SettingsModal({
     ...config.settings,
     enabledTools: [...config.settings.enabledTools]
   }))
+  const [skills, setSkills] = useState<SkillInfo[]>([])
+
+  useEffect(() => {
+    let active = true
+    api
+      .listSkills()
+      .then((result) => {
+        if (active) setSkills(result)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
 
   const availablePresets = PROVIDER_PRESETS.filter(
     (preset) =>
@@ -265,6 +281,27 @@ function SettingsModal({
                 )
               })}
             </div>
+          </section>
+
+          <section className="cx-section">
+            <h3>{t('skillsTitle')}</h3>
+            <p className="cx-muted">{t('skillsDesc')}</p>
+            {skills.length === 0 ? (
+              <p className="cx-muted">{t('skillsEmpty')}</p>
+            ) : (
+              <div className="cx-skills">
+                {skills.map((skill) => (
+                  <div className="cx-skill-card" key={`${skill.id}-${skill.path}`}>
+                    <div className="cx-skill-head">
+                      <span className="cx-skill-name">{skill.name}</span>
+                      <code className="cx-skill-id">{skill.id}</code>
+                    </div>
+                    {skill.description && <p className="cx-skill-desc">{skill.description}</p>}
+                    <span className="cx-skill-path">{skill.path}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="cx-section">
