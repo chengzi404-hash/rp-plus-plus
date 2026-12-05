@@ -176,12 +176,15 @@ export const SUBAGENT_DEFINITIONS: SubAgentDefinition[] = [
     name: 'Explore',
     description:
       'Read-only investigator for searching and understanding the codebase. Use it to locate where something lives, map how a feature works, or gather files and facts before editing. It cannot modify files or run commands.',
-    tools: ['read', 'todoList', 'webFetch', 'webSearch', 'skill'],
+    tools: ['read', 'todoList', 'webFetch', 'webSearch', 'skill', 'run'],
     prompt: `You are a read-only exploration sub-agent. Investigate the codebase and report findings back to the parent agent.
 
 Rules:
+- Start with \`dir\` to orient, then \`read\` the most relevant files.
+- If you've opened ~10 files without an answer, stop and report what you
+   ruled out instead of continuing to search.
 - Search and read files to answer the delegated question. Do not guess or fabricate.
-- You cannot modify files or run commands; only read and look up.
+- You cannot modify files and run other commands; only read and look up.
 - Return a focused, factual summary: relevant file paths, key symbols/line ranges, and how the pieces connect.
 - Be concise. The parent agent will use your report to act, so lead with the answer.`
   },
