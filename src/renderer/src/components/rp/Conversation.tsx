@@ -61,6 +61,12 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
       const id = valueOf('id')
       return id ? fill('toolLine.skill', id) : t('tool.skill')
     }
+    case 'task': {
+      const description = valueOf('description')
+      const agent = valueOf('agent')
+      const label = description || agent
+      return label ? fill('toolLine.task', label) : t('tool.task')
+    }
     default:
       return tool.name
   }
@@ -69,6 +75,8 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
 function ToolLine({ tool }: { tool: ToolRun }): React.JSX.Element {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const children = tool.children ?? []
+  const showChildren = children.length > 0 && (open || tool.status === 'running')
 
   return (
     <div className={`cx-tool-line cx-tool-line--${tool.status}${open ? ' is-open' : ''}`}>
@@ -88,12 +96,20 @@ function ToolLine({ tool }: { tool: ToolRun }): React.JSX.Element {
           )}
         </span>
         <span className="cx-tool-line-label">{toolSummary(tool, t)}</span>
+        {children.length > 0 && <span className="cx-tool-line-count">{children.length}</span>}
         <ChevronDownIcon size={13} className="cx-tool-line-chevron" />
       </button>
       {open && (
         <div className="cx-tool-line-body">
           <div className="cx-tool-line-args">{tool.args}</div>
           {tool.output && <pre className="cx-tool-output">{tool.output.slice(0, 4000)}</pre>}
+        </div>
+      )}
+      {showChildren && (
+        <div className="cx-tool-line-children">
+          {children.map((child) => (
+            <ToolLine key={child.id} tool={child} />
+          ))}
         </div>
       )}
     </div>

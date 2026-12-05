@@ -85,6 +85,10 @@ main (src/main/ipc.ts)
 
 递归列出工作区文件（POSIX 风格相对路径，已排序）。会跳过 `node_modules`、`.git`、`.rp`、`dist`、`out`、`build` 等目录。受文件数/深度上限约束（见 [限制与常量](#10-限制与常量)）。
 
+#### `listSubAgents(): Promise<SubAgentInfo[]>`
+
+返回内置子代理的定义（`id`、`name`、`description`、`tools`），供设置界面展示。子代理定义位于 `src/shared/config.ts` 的 `SUBAGENT_DEFINITIONS`。
+
 #### `pickReferenceFiles(sessionId?: string): Promise<string[]>`
 
 弹出多文件选择框，返回可引用的相对 POSIX 路径。工作区内的文件直接返回其相对路径；工作区外的文件会先复制到 `.rp/files/<sessionId>/`（同名同内容则复用），再返回复制后的相对路径。取消时返回空数组。
@@ -177,6 +181,7 @@ main (src/main/ipc.ts)
 | `workspace:pick`           | —                       | `AppConfig`                  |
 | `workspace:open`           | `OpenTarget`            | `boolean`                    |
 | `workspace:files`          | —                       | `string[]`                   |
+| `subagents:list`           | —                       | `SubAgentInfo[]`             |
 | `workspace:pickFiles`      | `sessionId?`            | `string[]`                   |
 | `workspace:readReferences` | `paths[]`, `sessionId?` | `FileReference[]`            |
 | `codebase:context`         | `string`                | `CodebaseResult`             |
@@ -224,21 +229,27 @@ type AgentEvent =
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }
+  | { type: 'subagent_start'; parentId: string; agent: string; description: string }
+  | { type: 'subagent_event'; parentId: string; event: AgentEvent }
   | { type: 'error'; message: string }
   | { type: 'done' }
 ```
 
-| 事件                  | 触发时机                                                      |
-| --------------------- | ------------------------------------------------------------- |
-| `assistant_segment`   | 模型流式返回的一段正文（增量）                                |
-| `reasoning_segment`   | 推理模型流式返回的一段思考内容（增量）                        |
-| `tool_call_streaming` | 模型开始流式生成工具调用（用于显示“正在调用工具”动画）        |
-| `tool_call`           | 本轮工具调用参数已确定，UI 可提前显示工具条目                 |
-| `tool_start`          | 开始执行某个工具调用                                          |
-| `approval_request`    | `ask` 权限下危险工具需要用户审批；须用 `respondApproval` 回应 |
-| `tool_end`            | 工具执行完成（含被拒绝/失败），`diff` 仅对写/改文件有内容     |
-| `error`               | 未选择供应商/模型、请求失败等错误（不包含用户主动中止）       |
-| `done`                | 本次运行结束，始终作为最后一个事件                            |
+| 事件                  | 触发时机                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `assistant_segment`   | 模型流式返回的一段正文（增量）                                                         |
+| `reasoning_segment`   | 推理模型流式返回的一段思考内容（增量）                                                 |
+| `tool_call_streaming` | 模型开始流式生成工具调用（用于显示“正在调用工具”动画）                                 |
+| `tool_call`           | 本轮工具调用参数已确定，UI 可提前显示工具条目                                          |
+| `tool_start`          | 开始执行某个工具调用                                                                   |
+| `approval_request`    | `ask` 权限下危险工具需要用户审批；须用 `respondApproval` 回应                          |
+| `tool_end`            | 工具执行完成（含被拒绝/失败），`diff` 仅对写/改文件有内容                              |
+| `subagent_start`      | 子代理任务开始，`parentId` 为父级 `task` 调用 id                                       |
+| `subagent_event`      | 子代理内部工具事件（`tool_start`/`tool_call`/`tool_end` 等），包裹在父级 `parentId` 下 |
+| `error`               | 未选择供应商/模型、请求失败等错误（不包含用户主动中止）                                |
+| `done`                | 本次运行结束，始终作为最后一个事件                                                     |
+
+> 子代理内部的 `approval_request` 会直接以顶层事件推送（不包裹在 `subagent_event` 中），以便 UI 复用同一个审批条。
 
 ### 运行循环
 
@@ -265,6 +276,7 @@ type AgentEvent =
 | `todoEdit`   | 否   | `id`（必填）、`content`、`status`                                                                | 按 id 更新待办；不存在则失败                                                                               |
 | `webFetch`   | 否   | `url`（必填）                                                                                    | 抓取 URL 文本；`ok` 取决于响应状态                                                                         |
 | `webSearch`  | 否   | `query`（必填）、`provider`（`bing`/`baidu`/`duckduckgo`，默认 `bing`）、`limit`（1-10，默认 5） | 网页搜索，返回带标题、链接与摘要的排序结果；无结果或请求失败返回 `ok: false`                               |
+| `task`       | 否   | `agent`（必填）、`prompt`（必填）、`description`                                                 | 委派子代理：在隔离上下文运行子代理自己的工具循环，返回其最终报告；子代理可用工具见 `SUBAGENT_DEFINITIONS`  |
 
 ### 执行结果
 
@@ -285,6 +297,17 @@ interface ToolResult {
 ### 参数格式
 
 每个工具以 JSON Schema 描述参数（`ToolDefinition.parameters`），供应商请求时按各自协议转换（见下节）。
+
+### 子代理（task 工具）
+
+主代理通过 `task` 工具把子任务委派给子代理。子代理在隔离上下文中运行自己的工具循环，仅把最终报告作为 `task` 的工具结果返回主代理，因此中间过程（大量读取、探索）不会占用主代理的上下文。
+
+- 定义位于 `src/shared/config.ts` 的 `SUBAGENT_DEFINITIONS`，内置：
+  - `explore`：只读研究员（`read`、`todoList`、`webFetch`、`webSearch`、`skill`），用于定位代码、梳理调用关系、收集事实。
+  - `general`：通用执行者（`SUBAGENT_TOOLS` 中的工具），用于自包含的多步骤子任务。
+- 子代理的工具总是与 `settings.enabledTools` 求交集；`task` 本身不在子代理可用工具中，从而避免无限递归。
+- 子代理内部的每一次工具调用都会重新经过权限门控（`src/main/gating.ts` 的 `gate`），`ask` 模式下的审批请求以顶层 `approval_request` 事件推送给 UI。
+- 子代理的最终报告截断至 20,000 字符后作为 `task` 结果返回。
 
 ---
 
@@ -478,6 +501,7 @@ type ToolName =
   | 'webFetch'
   | 'webSearch'
   | 'skill'
+  | 'task'
 type SearchProvider = 'bing' | 'baidu' | 'duckduckgo'
 type TodoStatus = 'pending' | 'in_progress' | 'completed'
 type ToolRunStatus = 'running' | 'done' | 'failed'
@@ -544,6 +568,7 @@ interface ToolRun {
   args: string
   status: ToolRunStatus
   output?: string
+  children?: ToolRun[] // sub-agent activity nested under a task tool
 }
 
 interface Session {
@@ -592,6 +617,17 @@ interface ToolDefinition {
   description: string
   parameters: Record<string, unknown> // JSON Schema
   dangerous: boolean
+}
+
+interface SubAgentInfo {
+  id: string
+  name: string
+  description: string
+  tools: ToolName[]
+}
+
+interface SubAgentDefinition extends SubAgentInfo {
+  prompt: string // system prompt used for the sub-agent loop
 }
 ```
 

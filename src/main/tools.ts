@@ -21,7 +21,7 @@ const execAsync = promisify(exec)
 const MAX_OUTPUT = 20000
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
-interface ToolResult {
+export interface ToolResult {
   ok: boolean
   output: string
   diff?: FileDiff

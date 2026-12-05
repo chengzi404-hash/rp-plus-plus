@@ -16,7 +16,8 @@ export const TOOL_NAMES = [
   'todoEdit',
   'webFetch',
   'webSearch',
-  'skill'
+  'skill',
+  'task'
 ] as const
 
 export type ToolName = (typeof TOOL_NAMES)[number]
@@ -36,6 +37,17 @@ export interface Skill extends SkillInfo {
   body: string
   hidden: boolean
   files: string[]
+}
+
+export interface SubAgentInfo {
+  id: string
+  name: string
+  description: string
+  tools: ToolName[]
+}
+
+export interface SubAgentDefinition extends SubAgentInfo {
+  prompt: string
 }
 
 export interface ProviderModel {
@@ -76,6 +88,7 @@ export interface ToolRun {
   args: string
   status: ToolRunStatus
   output?: string
+  children?: ToolRun[]
 }
 
 export type DiffLineType = 'ctx' | 'add' | 'del'
@@ -247,5 +260,7 @@ export type AgentEvent =
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_end'; call: ToolCall; ok: boolean; output: string; diff?: FileDiff }
   | { type: 'approval_request'; requestId: string; call: ToolCall }
+  | { type: 'subagent_start'; parentId: string; agent: string; description: string }
+  | { type: 'subagent_event'; parentId: string; event: AgentEvent }
   | { type: 'error'; message: string }
   | { type: 'done' }

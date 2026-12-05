@@ -30,7 +30,8 @@
 - **受限供应商**：仅允许使用白名单内置 Provider（OpenAI Chat、OpenAI Responses、Anthropic、DeepSeek、Moonshot），并可通过环境变量或 `settings.json` 配置一个自定义 Provider 作为兜底；Provider 定义在界面中只读，不可随意新增或修改。
 - **模型上下文**：每个模型都带有 `maxCtx`（上下文窗口），自动压缩阈值会按当前模型的 `maxCtx` 收窄。
 - **流式输出**：供应商以 SSE 流式返回，实时增量显示正文；推理模型的「深度思考」内容与工具调用一样按时间顺序穿插在正文之间，并以动画提示「正在思考」与「正在调用工具」。
-- **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`、`webSearch`、`skill`，单次任务最多 12 轮工具循环。`read` 读取 png/jpg/jpeg/webp/gif 时会直接把图片作为多模态内容加入上下文，无需单独工具。`webSearch` 支持必应（默认）、百度与 DuckDuckGo 三个搜索源。
+- **Agent 工具**：`read`、`write`、`edit`、`run`、`todoCreate`、`todoList`、`todoEdit`、`webFetch`、`webSearch`、`skill`、`task`。`read` 读取 png/jpg/jpeg/webp/gif 时会直接把图片作为多模态内容加入上下文，无需单独工具。`webSearch` 支持必应（默认）、百度与 DuckDuckGo 三个搜索源。
+- **子代理（Sub-agents）**：主代理可通过 `task` 工具把自包含的子任务委派给子代理（内置 `explore` 只读研究员与 `general` 通用执行者）。子代理在隔离上下文中运行自己的工具循环，仅把最终报告返回主代理，中间过程不占用主代理上下文；子代理内部的工具调用同样受当前权限等级门控，其活动以嵌套条目显示在 `task` 行下。
 - **技能（Skills）**：兼容 OpenCode 技能格式，自动从工作区与用户主目录下的 `.opencode/skills`、`.claude/skills`、`.agents/skills` 发现技能。系统提示只保留每个技能的 ID、名称与触发描述，Agent 在任务匹配时通过 `skill` 工具动态加载完整指令。
 - **权限控制**：`只读`、`询问`、`自动`、`绕过` 四档权限。危险操作在 `询问` 模式下通过输入框上方的审批条确认，而非系统弹窗。
 - **工作区与会话**：选择本地目录作为工作区；会话按工作区隔离保存，可新建、切换、删除，并支持 JSON 导入/导出。
@@ -58,7 +59,8 @@ src/
 ├── main/                     # 主进程
 │   ├── index.ts              # 应用入口、无边框窗口
 │   ├── ipc.ts                # IPC：配置、会话、对话、工作区、Git、窗口控制
-│   ├── agent.ts              # Agent 对话循环与工具审批门控
+│   ├── agent.ts              # Agent 对话循环、子代理委派与工具循环
+│   ├── gating.ts             # 工具权限门控与审批
 │   ├── tools.ts              # 工具实现
 │   ├── search.ts             # 网页搜索（必应 / 百度 / DuckDuckGo）
 │   ├── prompt.ts             # 系统提示词（含技能触发描述）

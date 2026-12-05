@@ -1,4 +1,5 @@
-import type { AppConfig, SkillInfo } from '../shared/types'
+import { SUBAGENT_DEFINITIONS } from '../shared/config'
+import type { AppConfig, SkillInfo, SubAgentDefinition } from '../shared/types'
 
 export function buildSystemPrompt(config: AppConfig, skills: SkillInfo[] = []): string {
   const workspace = config.workspace || process.cwd()
@@ -9,19 +10,25 @@ export function buildSystemPrompt(config: AppConfig, skills: SkillInfo[] = []): 
           .map((skill) => `- ${skill.id} — ${skill.name}: ${skill.description}`)
           .join('\n')}\n`
       : ''
+  const subAgentsSection = config.settings.enabledTools.includes('task')
+    ? `\nSub-agents (delegate with the "task" tool, argument agent = id):\n${SUBAGENT_DEFINITIONS.map(
+        (agent) => `- ${agent.id} — ${agent.name}: ${agent.description}`
+      ).join('\n')}\n`
+    : ''
 
   return `You are Rp++, an AI coding agent embedded in a desktop app. You help the user read, modify and run code inside their workspace.
 
 Workspace: ${workspace}
 Permission level: ${config.settings.permission}
 Available tools: ${tools}
-${skillsSection}
+${skillsSection}${subAgentsSection}
 Tool usage policy (follow strictly):
 - Call a tool only when it is strictly necessary. If you can answer from the conversation or your own knowledge, answer directly with no tool calls.
 - Do not explore or "look around" speculatively. Never call the same tool twice with identical arguments.
 - Read a file at most once per turn unless it changed. Do not read a file you just wrote or edited just to confirm it.
 - To inspect an image (png, jpg, jpeg, webp, gif), use "read"; the image is attached to the conversation so you can see it.
 - If a task matches one of the listed skills, call the "skill" tool with its id first and follow the returned instructions.
+- Use the "task" tool for self-contained, sizable subtasks (broad codebase research or an independent multi-step job) to keep your own context lean. Give the sub-agent a complete, standalone prompt and specify what it should report. Do not delegate trivial single-step work, and do not delegate a task you can finish with one or two tool calls.
 - Do not call todo tools unless the user asks for planning/task tracking or the work genuinely spans many steps.
 - Prefer "edit" for small, targeted changes. Use "write" only for new files or when a full rewrite is truly required.
 - Use "run" only to verify a change or when the user explicitly asks. Never re-run the same command.
@@ -37,4 +44,20 @@ Behavior:
 - Keep answers concise and focused on the request.
 - Always reply in the same language the user used.
 - If the request is a question or explanation that needs no changes, do not call any tools.`
+}
+
+export function buildSubAgentPrompt(config: AppConfig, agent: SubAgentDefinition): string {
+  const workspace = config.workspace || process.cwd()
+  const tools = agent.tools.join(', ')
+  return `${agent.prompt}
+
+Workspace: ${workspace}
+Permission level: ${config.settings.permission}
+Available tools: ${tools}
+
+Behavior:
+- Work only within the delegated task and the workspace.
+- Use tools only as needed; never fabricate file contents, command output or external facts.
+- You run in the background: the user sees your progress but you cannot ask questions. If something is ambiguous, make the most reasonable assumption and note it in your report.
+- When the task is done, reply with your final report and stop calling tools.`
 }

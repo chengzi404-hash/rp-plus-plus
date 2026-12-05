@@ -13,7 +13,8 @@ import type {
   Session,
   SessionExportResult,
   SessionList,
-  SkillInfo
+  SkillInfo,
+  SubAgentInfo
 } from '../shared/types'
 
 const api = {
@@ -29,6 +30,7 @@ const api = {
     ipcRenderer.invoke('workspace:open', target),
   listWorkspaceFiles: (): Promise<string[]> => ipcRenderer.invoke('workspace:files'),
   listSkills: (): Promise<SkillInfo[]> => ipcRenderer.invoke('skills:list'),
+  listSubAgents: (): Promise<SubAgentInfo[]> => ipcRenderer.invoke('subagents:list'),
   pickReferenceFiles: (sessionId?: string): Promise<string[]> =>
     ipcRenderer.invoke('workspace:pickFiles', sessionId),
   readReferences: (paths: string[], sessionId?: string): Promise<FileReference[]> =>

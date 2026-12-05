@@ -3,10 +3,14 @@ import {
   CUSTOM_PROVIDER_ID,
   DEFAULT_MODEL_MAX_CTX,
   findPreset,
+  findSubAgent,
   formatMaxCtx,
   isBuiltinProvider,
   isProviderAllowed,
-  normalizeProviderModels
+  normalizeProviderModels,
+  SUBAGENT_DEFINITIONS,
+  SUBAGENT_TOOLS,
+  TOOL_DEFINITIONS
 } from './config'
 
 describe('findPreset', () => {
@@ -95,5 +99,29 @@ describe('formatMaxCtx', () => {
     expect(formatMaxCtx(0)).toBe('')
     expect(formatMaxCtx(-1)).toBe('')
     expect(formatMaxCtx(Number.NaN)).toBe('')
+  })
+})
+
+describe('findSubAgent', () => {
+  it('resolves a sub-agent id case-insensitively and trims input', () => {
+    expect(findSubAgent('explore')?.id).toBe('explore')
+    expect(findSubAgent('  GENERAL ')?.id).toBe('general')
+  })
+
+  it('returns undefined for unknown ids', () => {
+    expect(findSubAgent('nope')).toBeUndefined()
+  })
+
+  it('never exposes task as a sub-agent tool, preventing recursion', () => {
+    for (const agent of SUBAGENT_DEFINITIONS) {
+      expect(agent.tools).not.toContain('task')
+    }
+  })
+
+  it('only lists tools that exist in TOOL_DEFINITIONS', () => {
+    const known = new Set(TOOL_DEFINITIONS.map((tool) => tool.name))
+    for (const name of SUBAGENT_TOOLS) {
+      expect(known.has(name)).toBe(true)
+    }
   })
 })

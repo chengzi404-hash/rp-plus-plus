@@ -147,6 +147,7 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
     )
     if (!valid.includes('skill')) valid.push('skill')
     if (!valid.includes('webSearch')) valid.push('webSearch')
+    if (!valid.includes('task')) valid.push('task')
     settings.enabledTools = valid
   } else {
     settings.enabledTools = [...DEFAULT_CONFIG.settings.enabledTools]

@@ -9,9 +9,12 @@ import type {
   OpenTarget,
   Session,
   SessionExportResult,
-  SessionList
+  SessionList,
+  SubAgentInfo
 } from '../shared/types'
-import { abortAgent, resolveApproval, runAgent } from './agent'
+import { SUBAGENT_DEFINITIONS } from '../shared/config'
+import { abortAgent, runAgent } from './agent'
+import { resolveApproval } from './gating'
 import { getConfig, updateConfig } from './config-store'
 import { complete } from './providers'
 import { clearSessions, readSessions } from './session-store'
@@ -143,6 +146,15 @@ export function registerIpc(): void {
   ipcMain.handle('workspace:files', () => listWorkspaceFiles(getConfig().workspace))
 
   ipcMain.handle('skills:list', () => listSkills(getConfig().workspace).map(toInfo))
+
+  ipcMain.handle('subagents:list', (): SubAgentInfo[] =>
+    SUBAGENT_DEFINITIONS.map(({ id, name, description, tools }) => ({
+      id,
+      name,
+      description,
+      tools
+    }))
+  )
 
   ipcMain.handle('workspace:pickFiles', async (event, sessionId?: string): Promise<string[]> => {
     const workspace = getConfig().workspace || process.cwd()

@@ -13,6 +13,7 @@ import {
   type Provider,
   type Settings,
   type SkillInfo,
+  type SubAgentInfo,
   type ToolName
 } from '../../../../shared/types'
 import { api } from '../../api'
@@ -56,6 +57,7 @@ function SettingsModal({
     enabledTools: [...config.settings.enabledTools]
   }))
   const [skills, setSkills] = useState<SkillInfo[]>([])
+  const [subAgents, setSubAgents] = useState<SubAgentInfo[]>([])
 
   useEffect(() => {
     let active = true
@@ -63,6 +65,12 @@ function SettingsModal({
       .listSkills()
       .then((result) => {
         if (active) setSkills(result)
+      })
+      .catch(() => undefined)
+    api
+      .listSubAgents()
+      .then((result) => {
+        if (active) setSubAgents(result)
       })
       .catch(() => undefined)
     return () => {
@@ -280,6 +288,25 @@ function SettingsModal({
                   </label>
                 )
               })}
+            </div>
+          </section>
+
+          <section className="cx-section">
+            <h3>{t('subAgentsTitle')}</h3>
+            <p className="cx-muted">{t('subAgentsDesc')}</p>
+            <div className="cx-skills">
+              {subAgents.map((agent) => (
+                <div className="cx-skill-card" key={agent.id}>
+                  <div className="cx-skill-head">
+                    <span className="cx-skill-name">{agent.name}</span>
+                    <code className="cx-skill-id">{agent.id}</code>
+                  </div>
+                  <p className="cx-skill-desc">{agent.description}</p>
+                  <span className="cx-skill-path">
+                    {t('subAgentsTools')}: {agent.tools.join(', ')}
+                  </span>
+                </div>
+              ))}
             </div>
           </section>
 

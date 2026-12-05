@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  AgentEvent,
   AppConfig,
   ChatMessage,
   CodebaseResult,
   FileReference,
   OpenTarget,
   Session,
-  SessionMessage
+  SessionMessage,
+  ToolRun
 } from '../../../../shared/types'
 import { api, hasBridge } from '../../api'
 import { I18nProvider, useI18n } from '../../i18n'
@@ -22,6 +24,48 @@ import type { ApprovalRequest, ComposerNotice, ModelOption } from './types'
 
 let counter = 0
 const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${counter++}`
+
+function updateToolTree(
+  tools: ToolRun[],
+  id: string,
+  updater: (tool: ToolRun) => ToolRun
+): ToolRun[] {
+  return tools.map((tool) => {
+    if (tool.id === id) return updater(tool)
+    if (tool.children && tool.children.length > 0) {
+      return { ...tool, children: updateToolTree(tool.children, id, updater) }
+    }
+    return tool
+  })
+}
+
+function applySubAgentEvent(tools: ToolRun[], parentId: string, event: AgentEvent): ToolRun[] {
+  return updateToolTree(tools, parentId, (parent) => {
+    if (event.type === 'tool_start' || event.type === 'tool_call') {
+      const calls = event.type === 'tool_start' ? [event.call] : event.calls
+      const children = [...(parent.children ?? [])]
+      for (const call of calls) {
+        if (children.some((child) => child.id === call.id)) continue
+        children.push({
+          id: call.id,
+          name: call.name,
+          args: JSON.stringify(call.arguments),
+          status: 'running'
+        })
+      }
+      return { ...parent, children }
+    }
+    if (event.type === 'tool_end') {
+      const children = updateToolTree(parent.children ?? [], event.call.id, (tool) => ({
+        ...tool,
+        status: event.ok ? ('done' as const) : ('failed' as const),
+        output: event.output
+      }))
+      return { ...parent, children }
+    }
+    return parent
+  })
+}
 
 function withLastAssistant(
   session: Session,
@@ -202,19 +246,31 @@ function Workbench({
         const diff = event.diff
         updateSession(sessionId, (session) =>
           withLastAssistant(session, (message) => {
-            const tools = message.tools.map((tool) =>
-              tool.id === call.id
-                ? {
-                    ...tool,
-                    status: event.ok ? ('done' as const) : ('failed' as const),
-                    output: event.output
-                  }
-                : tool
-            )
+            const tools = updateToolTree(message.tools, call.id, (tool) => ({
+              ...tool,
+              status: event.ok ? ('done' as const) : ('failed' as const),
+              output: event.output
+            }))
             if (!diff) return { ...message, tools }
             const diffs = (message.diffs ?? []).filter((item) => item.path !== diff.path)
             return { ...message, tools, diffs: [...diffs, diff] }
           })
+        )
+      } else if (event.type === 'subagent_event') {
+        const parentId = event.parentId
+        const inner = event.event
+        if (
+          inner.type !== 'tool_start' &&
+          inner.type !== 'tool_call' &&
+          inner.type !== 'tool_end'
+        ) {
+          return
+        }
+        updateSession(sessionId, (session) =>
+          withLastAssistant(session, (message) => ({
+            ...message,
+            tools: applySubAgentEvent(message.tools, parentId, inner)
+          }))
         )
       } else if (event.type === 'approval_request') {
         setApproval({ requestId: event.requestId, call: event.call })
