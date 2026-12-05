@@ -13,7 +13,6 @@ import { buildSystemPrompt } from './prompt'
 import { advertiseSkills, listSkills } from './skills'
 import { executeTool } from './tools'
 
-const MAX_TURNS = 12
 const controllers = new Map<string, AbortController>()
 const approvals = new Map<string, (allow: boolean) => void>()
 
@@ -105,7 +104,7 @@ export async function runAgent(
   controllers.set(id, controller)
 
   try {
-    for (let turn = 0; turn < MAX_TURNS; turn += 1) {
+    for (;;) {
       const result = await complete({
         provider,
         model,

@@ -243,7 +243,7 @@ type AgentEvent =
 ### 运行循环
 
 1. 组装历史：`system`（由当前配置生成）+ 用户传入的非 `system` 消息。
-2. 循环最多 12 轮：流式调用供应商，边收边推送 `reasoning_segment` / `assistant_segment`（工具调用开始时推送 `tool_call_streaming`）→ 有工具调用时先推送 `tool_call`，再逐个 `tool_start` / 门控 / 执行 / `tool_end`，并把结果写回历史，进入下一轮。
+2. 循环执行：流式调用供应商，边收边推送 `reasoning_segment` / `assistant_segment`（工具调用开始时推送 `tool_call_streaming`）→ 有工具调用时先推送 `tool_call`，再逐个 `tool_start` / 门控 / 执行 / `tool_end`，并把结果写回历史，进入下一轮。
 3. 无工具调用时结束循环；`finally` 中必定推送 `done` 并清理控制器。
 4. `abortChat` 触发 `AbortController`，审批等待中的请求会被自动拒绝，且不再推送 `error`。
 
