@@ -1,10 +1,14 @@
 {
   "name": "rp-plus-plus",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "本地桌面 AI 编程助手（Electron + React + TypeScript）",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "chengzi404-hash",
+  "homepage": "https://github.com/chengzi404-hash/rp-plus-plus",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chengzi404-hash/rp-plus-plus.git"
+  },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -22,7 +26,10 @@
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
     "build:linux": "electron-vite build && electron-builder --linux",
-    "prod": "npm run build && electron-builder --win"
+    "prod": "npm run prod:win",
+    "prod:win": "npm run build && electron-builder --win",
+    "prod:mac": "npm run build && electron-builder --mac",
+    "prod:linux": "npm run build && electron-builder --linux"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
@@ -73,12 +80,20 @@
     "appId": "com.chengzi404_hash.rp",
     "productName": "Rp++",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "out/**/*",
+      "resources/**/*",
       "package.json"
     ],
+    "publish": {
+      "provider": "github",
+      "owner": "chengzi404-hash",
+      "repo": "rp-plus-plus",
+      "releaseType": "release"
+    },
     "win": {
       "target": [
         {
@@ -94,6 +109,57 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.developer-tools",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false
+    },
+    "dmg": {
+      "artifactName": "${name}-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "executableName": "rp-plus-plus",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Development",
+      "maintainer": "chengzi404-hash"
+    },
+    "appImage": {
+      "artifactName": "${name}-${version}-${arch}.${ext}"
+    },
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
     }
   }
 }

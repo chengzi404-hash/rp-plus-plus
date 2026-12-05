@@ -103,10 +103,17 @@ npm run format
 ```bash
 npm run build        # 类型检查 + 构建到 out/
 npm run build:win    # Windows NSIS 安装包
-npm run build:mac    # macOS
-npm run build:linux  # Linux
-npm run prod         # Windows 生产构建
+npm run build:mac    # macOS（dmg + zip）
+npm run build:linux  # Linux（AppImage + deb）
+
+# 生产构建（类型检查 + 构建 + 打包）
+npm run prod         # 等同于 prod:win
+npm run prod:win     # Windows NSIS 安装包
+npm run prod:mac     # macOS（dmg + zip）
+npm run prod:linux   # Linux（AppImage + deb）
 ```
+
+> 跨平台说明：安装包需在对应系统上构建。Windows 只能产出 NSIS，macOS 的 `dmg` 只能在 macOS 上打包，Linux 的 `AppImage` / `deb` 建议在 Linux 上构建。
 
 ## 使用说明
 
@@ -273,17 +280,30 @@ description: 准备发布说明、版本号与 GitHub Release
 | `npm run format`                      | Prettier                  |
 | `npm run build`                       | 类型检查并构建到 `out/`   |
 | `npm run build:win` / `mac` / `linux` | 打包对应平台              |
+| `npm run prod`                        | 生产构建（默认 Windows）  |
+| `npm run prod:win` / `mac` / `linux`  | 生产构建并打包对应平台    |
 
 ## CI / CD
 
 仓库已配置 GitHub Actions：
 
 - **CI**（`.github/workflows/ci.yml`）：在推送到 `master` / `dev` 以及所有 PR 上运行 Prettier、ESLint、类型检查、Vitest 与 `electron-vite build`，任一失败即标记为红。依赖安装使用 `npm ci --ignore-scripts` 跳过 Electron 二进制下载，仅校验代码。
+- **Release**（`.github/workflows/release.yml`）：在推送 `v*` 标签时，使用 `windows-latest` / `macos-latest` / `ubuntu-latest` 矩阵在各平台原生打包，并上传到同一个 GitHub Release：
+  - Windows：NSIS 安装包（`setup.exe`）
+  - macOS：`dmg` + `zip`（x64 与 arm64）
+  - Linux：`AppImage` + `deb`（x64）
+
+  也支持手动触发（`workflow_dispatch`），此时只构建并上传 Actions 产物，不创建 Release。CI 未配置代码签名证书，产物为未签名版本。
+
 - **Dependabot**（`.github/dependabot.yml`）：每月检查 npm 依赖与 GitHub Actions 的更新。
 
 发布新版本：
 
 ```bash
+# 1. 更新 package.json 中的 version
+# 2. 提交后打标签并推送
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+标签推送后 Release 工作流会自动跨平台构建并发布到 GitHub Release。
