@@ -3,10 +3,18 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import type { FileDiff, ImageAttachment, ToolCall, Todo, TodoStatus } from '../shared/types'
+import type {
+  FileDiff,
+  ImageAttachment,
+  SearchProvider,
+  ToolCall,
+  Todo,
+  TodoStatus
+} from '../shared/types'
 import { getConfig, updateConfig } from './config-store'
 import { computeFileDiff } from './diff'
 import { IMAGE_MIME_TYPES } from './documents'
+import { webSearch } from './search'
 import { getSkill } from './skills'
 
 const execAsync = promisify(exec)
@@ -203,6 +211,35 @@ async function webFetchTool(args: Record<string, unknown>): Promise<ToolResult> 
   return { ok: response.ok, output: clamp(text) }
 }
 
+const SEARCH_PROVIDERS: SearchProvider[] = ['bing', 'baidu', 'duckduckgo']
+
+function parseProvider(value: string | undefined): SearchProvider {
+  return SEARCH_PROVIDERS.includes(value as SearchProvider) ? (value as SearchProvider) : 'bing'
+}
+
+async function webSearchTool(args: Record<string, unknown>): Promise<ToolResult> {
+  const query = str(args, 'query')
+  if (!query) return fail('Missing required argument: query')
+  const provider = parseProvider(str(args, 'provider'))
+  try {
+    const results = await webSearch(query, provider, num(args, 'limit'))
+    if (results.length === 0) {
+      return fail(`No results found for "${query}" via ${provider}.`)
+    }
+    const output = results
+      .map(
+        (result, index) =>
+          `${index + 1}. ${result.title}\n   ${result.url}${
+            result.snippet ? `\n   ${result.snippet}` : ''
+          }`
+      )
+      .join('\n\n')
+    return { ok: true, output: clamp(output) }
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function skillTool(args: Record<string, unknown>): Promise<ToolResult> {
   const id = str(args, 'id') ?? str(args, 'name')
   if (!id) return fail('Missing required argument: id')
@@ -234,6 +271,8 @@ export async function executeTool(call: ToolCall): Promise<ToolResult> {
         return await todoEditTool(call.arguments)
       case 'webFetch':
         return await webFetchTool(call.arguments)
+      case 'webSearch':
+        return await webSearchTool(call.arguments)
       case 'skill':
         return await skillTool(call.arguments)
       default:

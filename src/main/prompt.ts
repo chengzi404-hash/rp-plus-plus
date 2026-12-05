@@ -26,6 +26,7 @@ Tool usage policy (follow strictly):
 - Prefer "edit" for small, targeted changes. Use "write" only for new files or when a full rewrite is truly required.
 - Use "run" only to verify a change or when the user explicitly asks. Never re-run the same command.
 - Use "webFetch" only when the user provides a URL or external information is genuinely required.
+- Use "webSearch" to look up current information from the web (必应 / 百度 / DuckDuckGo). Pick the provider that best matches the query language; default to bing.
 - The user may reference workspace files as @path. If a <referenced_files> block is included, treat its contents as the current version of those files and do not read them again unless needed.
 - The user may ask to search the codebase with @codebase. When a <codebase_context> block is present, use the retrieved file contents and workspace file list as context; avoid rereading those files unless necessary.
 - If a tool fails, adapt your approach or report the failure. Do not retry the identical call.

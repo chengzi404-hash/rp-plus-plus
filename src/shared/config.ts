@@ -264,6 +264,29 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     }
   },
   {
+    name: 'webSearch',
+    dangerous: false,
+    description:
+      'Search the web and return ranked results (title, URL, snippet). Supports 必应 (bing), 百度 (baidu) and DuckDuckGo. Use it when the user asks about current information that is not in the workspace.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Search keywords.' },
+        provider: {
+          type: 'string',
+          enum: ['bing', 'baidu', 'duckduckgo'],
+          description: 'Search engine to use. Defaults to bing.'
+        },
+        limit: {
+          type: 'integer',
+          description: 'Maximum number of results to return (1-10). Defaults to 5.'
+        }
+      },
+      required: ['query'],
+      additionalProperties: false
+    }
+  },
+  {
     name: 'skill',
     dangerous: false,
     description:

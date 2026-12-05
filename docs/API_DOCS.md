@@ -29,6 +29,7 @@ preload (src/preload/index.ts)
 main (src/main/ipc.ts)
     ├── agent.ts        对话循环 + 权限门控
     ├── tools.ts        工具执行
+    ├── search.ts       网页搜索（必应 / 百度 / DuckDuckGo）
     ├── providers/      各供应商请求实现
     ├── workspace.ts    文件 / 代码检索 / Git
     ├── config-store.ts 配置持久化
@@ -252,17 +253,18 @@ type AgentEvent =
 
 工具定义位于 `src/shared/config.ts` 的 `TOOL_DEFINITIONS`，执行逻辑位于 `src/main/tools.ts`。所有路径参数相对工作区解析（绝对路径按原样使用）；工作区为空时回退到进程 cwd。
 
-| 工具         | 危险 | 参数                                                | 行为                                                                                                       |
-| ------------ | ---- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `read`       | 否   | `path`（必填）、`offset`（1 起）、`limit`           | 读取文件；文本按行切片并截断至 20,000 字符；png/jpg/jpeg/webp/gif（≤10MB）以多模态图片附加到会话供模型查看 |
-| `skill`      | 否   | `id`（必填）                                        | 按 OpenCode 技能 ID 加载 `SKILL.md` 正文（不含 frontmatter），并附带技能目录与最多 10 个支持文件路径       |
-| `write`      | 是   | `path`、`content`（必填）                           | 递归创建目录并覆盖写入；有变更时返回 `FileDiff`                                                            |
-| `edit`       | 是   | `path`、`oldText`、`newText`（必填）、`replaceAll`  | 精确替换子串；`oldText` 不存在则失败；返回 `FileDiff`                                                      |
-| `run`        | 是   | `command`（必填）、`cwd`、`timeoutMs`（默认 60000） | 在工作区执行 shell 命令，合并 stdout/stderr；输出截断至 20,000 字符                                        |
-| `todoCreate` | 否   | `content`（必填）                                   | 新建 `pending` 待办，返回其 JSON                                                                           |
-| `todoList`   | 否   | —                                                   | 返回全部待办的格式化 JSON                                                                                  |
-| `todoEdit`   | 否   | `id`（必填）、`content`、`status`                   | 按 id 更新待办；不存在则失败                                                                               |
-| `webFetch`   | 否   | `url`（必填）                                       | 抓取 URL 文本；`ok` 取决于响应状态                                                                         |
+| 工具         | 危险 | 参数                                                                                             | 行为                                                                                                       |
+| ------------ | ---- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `read`       | 否   | `path`（必填）、`offset`（1 起）、`limit`                                                        | 读取文件；文本按行切片并截断至 20,000 字符；png/jpg/jpeg/webp/gif（≤10MB）以多模态图片附加到会话供模型查看 |
+| `skill`      | 否   | `id`（必填）                                                                                     | 按 OpenCode 技能 ID 加载 `SKILL.md` 正文（不含 frontmatter），并附带技能目录与最多 10 个支持文件路径       |
+| `write`      | 是   | `path`、`content`（必填）                                                                        | 递归创建目录并覆盖写入；有变更时返回 `FileDiff`                                                            |
+| `edit`       | 是   | `path`、`oldText`、`newText`（必填）、`replaceAll`                                               | 精确替换子串；`oldText` 不存在则失败；返回 `FileDiff`                                                      |
+| `run`        | 是   | `command`（必填）、`cwd`、`timeoutMs`（默认 60000）                                              | 在工作区执行 shell 命令，合并 stdout/stderr；输出截断至 20,000 字符                                        |
+| `todoCreate` | 否   | `content`（必填）                                                                                | 新建 `pending` 待办，返回其 JSON                                                                           |
+| `todoList`   | 否   | —                                                                                                | 返回全部待办的格式化 JSON                                                                                  |
+| `todoEdit`   | 否   | `id`（必填）、`content`、`status`                                                                | 按 id 更新待办；不存在则失败                                                                               |
+| `webFetch`   | 否   | `url`（必填）                                                                                    | 抓取 URL 文本；`ok` 取决于响应状态                                                                         |
+| `webSearch`  | 否   | `query`（必填）、`provider`（`bing`/`baidu`/`duckduckgo`，默认 `bing`）、`limit`（1-10，默认 5） | 网页搜索，返回带标题、链接与摘要的排序结果；无结果或请求失败返回 `ok: false`                               |
 
 ### 执行结果
 
@@ -466,7 +468,17 @@ type ProviderKind = 'anthropic' | 'openai' | 'responses'
 type PermissionLevel = 'read-only' | 'ask' | 'auto' | 'bypass'
 type Locale = 'zh' | 'en'
 type ToolName =
-  'read' | 'write' | 'edit' | 'run' | 'todoCreate' | 'todoList' | 'todoEdit' | 'webFetch'
+  | 'read'
+  | 'write'
+  | 'edit'
+  | 'run'
+  | 'todoCreate'
+  | 'todoList'
+  | 'todoEdit'
+  | 'webFetch'
+  | 'webSearch'
+  | 'skill'
+type SearchProvider = 'bing' | 'baidu' | 'duckduckgo'
 type TodoStatus = 'pending' | 'in_progress' | 'completed'
 type ToolRunStatus = 'running' | 'done' | 'failed'
 type SessionStatus = 'idle' | 'running'
@@ -646,19 +658,21 @@ interface SessionExportResult {
 
 ## 10. 限制与常量
 
-| 项                     | 值                      | 说明                        |
-| ---------------------- | ----------------------- | --------------------------- |
-| Agent 最大轮次         | 12                      | 单次运行的模型/工具循环上限 |
-| 工具输出上限           | 20,000 字符             | `read` / `run` / `webFetch` |
-| 命令默认超时           | 60,000 ms               | `run`                       |
-| 命令缓冲上限           | 10 MB                   | `run`                       |
-| 会话压缩输入上限       | 120,000 字符            | `session:compact`           |
-| 工作区文件上限         | 2,000 个 / 深度 12      | `workspace:files`           |
-| 引用读取上限           | 64 KB/文件、256 KB 总量 | `readReferences`            |
-| 代码检索扫描上限       | 1,500 文件 / 8 MB       | `searchCodebase`            |
-| 代码检索返回文件       | 6 个、每个 12 KB        | `searchCodebase`            |
-| 代码检索 outline       | 160 项                  | `searchCodebase`            |
-| Diff 上下文行数        | 3                       | `diff.ts`                   |
-| Diff DP 单元格上限     | 1,000,000               | 超过则退化为整段增删        |
-| Anthropic `max_tokens` | 4,096                   | Anthropic 请求              |
-| Provider 错误正文截断  | 500 字符                | 各供应商错误消息            |
+| 项                     | 值                      | 说明                                      |
+| ---------------------- | ----------------------- | ----------------------------------------- |
+| Agent 最大轮次         | 12                      | 单次运行的模型/工具循环上限               |
+| 工具输出上限           | 20,000 字符             | `read` / `run` / `webFetch` / `webSearch` |
+| 网页搜索超时           | 15,000 ms               | `webSearch`                               |
+| 网页搜索条数           | 1-10（默认 5）          | `webSearch`                               |
+| 命令默认超时           | 60,000 ms               | `run`                                     |
+| 命令缓冲上限           | 10 MB                   | `run`                                     |
+| 会话压缩输入上限       | 120,000 字符            | `session:compact`                         |
+| 工作区文件上限         | 2,000 个 / 深度 12      | `workspace:files`                         |
+| 引用读取上限           | 64 KB/文件、256 KB 总量 | `readReferences`                          |
+| 代码检索扫描上限       | 1,500 文件 / 8 MB       | `searchCodebase`                          |
+| 代码检索返回文件       | 6 个、每个 12 KB        | `searchCodebase`                          |
+| 代码检索 outline       | 160 项                  | `searchCodebase`                          |
+| Diff 上下文行数        | 3                       | `diff.ts`                                 |
+| Diff DP 单元格上限     | 1,000,000               | 超过则退化为整段增删                      |
+| Anthropic `max_tokens` | 4,096                   | Anthropic 请求                            |
+| Provider 错误正文截断  | 500 字符                | 各供应商错误消息                          |

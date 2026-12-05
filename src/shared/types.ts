@@ -4,6 +4,8 @@ export type PermissionLevel = 'read-only' | 'ask' | 'auto' | 'bypass'
 
 export type Locale = 'zh' | 'en'
 
+export type SearchProvider = 'bing' | 'baidu' | 'duckduckgo'
+
 export const TOOL_NAMES = [
   'read',
   'write',
@@ -13,6 +15,7 @@ export const TOOL_NAMES = [
   'todoList',
   'todoEdit',
   'webFetch',
+  'webSearch',
   'skill'
 ] as const
 

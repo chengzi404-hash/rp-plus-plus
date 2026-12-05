@@ -146,6 +146,7 @@ function buildConfig(loaded: Partial<AppConfig>): { config: AppConfig; migrate: 
       (TOOL_NAMES as readonly string[]).includes(name)
     )
     if (!valid.includes('skill')) valid.push('skill')
+    if (!valid.includes('webSearch')) valid.push('webSearch')
     settings.enabledTools = valid
   } else {
     settings.enabledTools = [...DEFAULT_CONFIG.settings.enabledTools]

@@ -53,6 +53,10 @@ function toolSummary(tool: ToolRun, t: (key: string) => string): string {
       const url = valueOf('url')
       return url ? fill('toolLine.webFetch', url) : t('tool.webFetch')
     }
+    case 'webSearch': {
+      const query = valueOf('query')
+      return query ? fill('toolLine.webSearch', query) : t('tool.webSearch')
+    }
     case 'skill': {
       const id = valueOf('id')
       return id ? fill('toolLine.skill', id) : t('tool.skill')
