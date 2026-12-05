@@ -7,6 +7,9 @@
     <img src="https://img.shields.io/badge/React.js-61DAFB?logo=react&logoColor=black&style=for-the-badge" alt="React.js">
     <img src="https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white&style=for-the-badge" alt="Vite">
     </br>
+    <a href="https://github.com/chengzi404-hash/rp-plus-plus/actions/workflows/ci.yml"><img src="https://github.com/chengzi404-hash/rp-plus-plus/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="https://github.com/chengzi404-hash/rp-plus-plus/releases"><img src="https://img.shields.io/github/v/release/chengzi404-hash/rp-plus-plus?style=flat-square" alt="Release"></a>
+    </br>
 </div>
 
 <div style="text-align: center;">
@@ -269,3 +272,17 @@ description: 准备发布说明、版本号与 GitHub Release
 | `npm run format`                      | Prettier                  |
 | `npm run build`                       | 类型检查并构建到 `out/`   |
 | `npm run build:win` / `mac` / `linux` | 打包对应平台              |
+
+## CI / CD
+
+仓库已配置 GitHub Actions：
+
+- **CI**（`.github/workflows/ci.yml`）：在推送到 `master` / `dev` 以及所有 PR 上运行 Prettier、ESLint、类型检查、Vitest 与 `electron-vite build`，任一失败即标记为红。依赖安装使用 `npm ci --ignore-scripts` 跳过 Electron 二进制下载，仅校验代码。
+- **Dependabot**（`.github/dependabot.yml`）：每月检查 npm 依赖与 GitHub Actions 的更新。
+
+发布新版本：
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
